@@ -12,7 +12,7 @@ BDSX is a modification of Minecraft Bedrock Dedicated Server, supporting [node.j
 -   OS: Windows. Linux with Wine has not been tried with this port.
 -   All Minecraft BDS features
 -   node.js 22 with V8 inside the server, see [The core](#the-core)
--   Debug with Visual Studio Code (You can debug plugins too; not adapted to the new core yet, see [Not verified yet](#not-verified-yet))
+-   Debug with Visual Studio Code (You can debug plugins too)
 -   Intercept network packets
 -   [Custom Commands](https://github.com/bdsx/bdsx/wiki/Custom-Commands)
 -   Low-level hooking and [DLL Call](https://github.com/bdsx/bdsx/wiki/Call-DLL-Directly)
@@ -67,13 +67,12 @@ To update, run `git pull` and then `update.bat` (it runs `npm i`). The same step
 
 When starting BDSX with VSCode, you need to
 
-> The launch configuration still asks for the legacy debugger of the ChakraCore core. With the new core the server takes node.js options such as `--inspect` on its command line (`bedrock_server.exe --inspect=127.0.0.1:9229 ..`), but starting it from VSCode with `F5` has not been adapted and tried yet.
-
 1. Open the project with VSCode
-2. Install the legacy debugger. the suggestion dialog will be opened up on the right bottom corner.
-3. Open a terminal (Ctrl+Shift+｀)
-4. Run `npm i` to install npm packages and BDS
-5. Press `F5` to build and run in VSCode
+2. Open a terminal (Ctrl+Shift+｀)
+3. Run `npm i` to install npm packages and BDS
+4. Press `F5` to build and run in VSCode
+
+The server takes node.js options on its command line, and the launch configuration starts it with `--inspect=127.0.0.1:9229` and attaches VSCode to that port; no debugger extension is needed. If the port is taken, change it in both lines of `.vscode/launch.json`. To attach another debugger yourself, start `bedrock_server.exe --inspect=127.0.0.1:9229 ..` in `bedrock_server`.
 
 ### Launch with the executable
 
@@ -120,7 +119,7 @@ Upstream BDSX targets BDS 1.21.3.01 on a core built on ChakraCore. This reposito
 
 -   Clients other than Windows, and a real client on `transport=raknet`.
 -   `playerRespawn` with a real client, and the bundled `packetEvents` and `chat` tests with a client after the last change to them.
--   Starting the server from VSCode with `F5` on the new core.
+-   `F5` in VSCode itself. What the launch configuration relies on was checked on the real server with a debugger client: attaching to the inspector port, stopping at a breakpoint in `index.js`, evaluating in the stopped frame and resuming.
 -   Linux with Wine: the new core has only run on Windows.
 
 The [`clienttest`](plugins/clienttest/README.md) plugin is the checklist for all of this: join the server, run `clienttest start` in the console, and follow the chat. It writes a report without personal details that you can attach to an issue.

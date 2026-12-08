@@ -5,11 +5,15 @@
     "version": "0.2.0",
     "configurations": [
         {
+            // The server runs node.js 22 inside. It opens the node.js inspector on the port given here, and VSCode
+            // attaches to that port. To use another port, change it in both lines.
             "runtimeExecutable": "${workspaceFolder}/bedrock_server/bedrock_server.exe",
             "cwd": "${workspaceFolder}/bedrock_server",
-            "type": "legacy-node",
+            "type": "node",
             "request": "launch",
             "name": "Launch BDSX",
+            "runtimeArgs": ["--inspect=127.0.0.1:9229"],
+            "attachSimplePort": 9229,
             "args": ["${workspaceFolder}"],
             "skipFiles": ["<node_internals>/**"],
             "console": "integratedTerminal",
@@ -34,7 +38,9 @@
         },
         {
             "runtimeExecutable": "${workspaceFolder}/bedrock_server/bedrock_server.exe",
-            "type": "legacy-node",
+            "type": "node",
+            "runtimeArgs": ["--inspect=127.0.0.1:9229"],
+            "attachSimplePort": 9229,
             "request": "launch",
             "name": "Launch Assembly Compiler",
             "skipFiles": ["<node_internals>/**"],
@@ -44,7 +50,9 @@
         },
         {
             "runtimeExecutable": "${workspaceFolder}/bedrock_server/bedrock_server.exe",
-            "type": "legacy-node",
+            "type": "node",
+            "runtimeArgs": ["--inspect=127.0.0.1:9229"],
+            "attachSimplePort": 9229,
             "request": "launch",
             "name": "Launch Assembly Tests",
             "skipFiles": ["<node_internals>/**"],
@@ -63,7 +71,9 @@
         {
             "runtimeExecutable": "${workspaceFolder}/bedrock_server/bedrock_server.exe",
             "cwd": "${workspaceFolder}/bedrock_server",
-            "type": "legacy-node",
+            "type": "node",
+            "runtimeArgs": ["--inspect=127.0.0.1:9229"],
+            "attachSimplePort": 9229,
             "request": "launch",
             "name": "Launch PDB Parser",
             "args": ["${workspaceFolder}/bdsx/pdbparser"],

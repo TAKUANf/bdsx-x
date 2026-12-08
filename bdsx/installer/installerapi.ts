@@ -202,6 +202,11 @@ export async function installBDS(bdsPath: string, opts: BDSInstaller.Options): P
             await pdbcache.install(installer);
         }
         await installer.info.save();
+        console.log(colors.green(`BDSX: Everything is installed (BDS ${BDS_VERSION}, bdsx-core ${BDSX_CORE_VERSION}).`));
+        if (process.env.npm_lifecycle_event !== undefined) {
+            // npm goes on for a while after this script without printing anything
+            console.log("npm is finishing its own part now. This can take a moment without any output.");
+        }
         return true;
     } catch (err) {
         if (err instanceof InstallItem.Report) {

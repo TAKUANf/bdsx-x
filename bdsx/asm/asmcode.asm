@@ -27,6 +27,7 @@ export def JsCallFunction:qword
 export def js_undefined:qword
 export def pointer_js2class:qword
 export def NativePointer:qword
+export def callJsFunctionBridge:qword
 
 export def memset:qword
 
@@ -146,7 +147,7 @@ _fail:
     ret
 endp
 
-; r10 = jsfunc, r11 = onError
+; r10 = jsfunc handle, r11 = onError
 export proc callJsFunction
     stack a8h
     mov [rsp+a0h], r11 ; onError
@@ -161,24 +162,13 @@ export proc callJsFunction
     movsd [rsp+78h], xmm2
     movsd [rsp+80h], xmm3
 
-    mov [rsp+30h], r10 ; jsfunc
+    mov [rsp+30h], r10 ; jsfunc handle
 
-    ; make stack pointer
-    lea r8, [rsp+40h] ; result = &args[1]
+    ; Call Node-API bridge with balanced HandleScope & CallbackScope (and wrong-thread check).
+    ; uint32_t callJsFunctionBridge(uint64_t funcHandle, void* stackptr)
+    mov rcx, r10
     lea rdx, [rsp+48h] ; stackptr
-    mov rcx, NativePointer
-    call pointer_np2js
-    test eax, eax
-    jnz _error
-
-    mov rcx, [rsp+30h] ; function = jsfunc
-    lea r9, [rsp+28h] ; result, ignored
-    mov r8, 2
-    mov rax, js_null
-    lea rdx, [rsp+38h] ; args
-    mov [rsp+38h], rax ; args[0] = null
-    ;JsErrorCode JsCallFunction(JsValueRef function, JsValueRef *args, unsigned short argumentCount, JsValueRef *result)
-    call JsCallFunction
+    call callJsFunctionBridge
     test eax, eax
     jnz _error
     mov rax, [rsp+90h]
@@ -209,24 +199,12 @@ export def WaitForSingleObject:qword
 proc crosscall_on_gamethread
     keep rbx
     stack 20h
-    mov rbx, [rcx+asyncSize] ; stackptr
+    mov rbx, [rcx+asyncSize] ; worker stack frame rsp
 
-    ; make stack pointer
-    lea r8, [rbx+40h] ; result = &args[1]
+    ; Call Node-API bridge on the JS thread with worker's saved register block.
+    mov rcx, [rbx+30h] ; jsfunc handle
     lea rdx, [rbx+48h] ; stackptr
-    mov rcx, NativePointer
-    call pointer_np2js
-    test eax, eax
-    jnz _error
-
-    mov rcx, [rbx+30h] ; function = jsfunc
-    lea r9, [rbx+28h] ; result, ignored
-    mov r8, 2
-    mov rax, js_null
-    lea rdx, [rbx+38h] ; args
-    mov [rbx+38h], rax ; args[0] = null
-    ;JsErrorCode JsCallFunction(JsValueRef function, JsValueRef *args, unsigned short argumentCount, JsValueRef *result)
-    call JsCallFunction
+    call callJsFunctionBridge
     test eax, eax
     jnz _error
     mov rcx, [rbx+20h] ; event
@@ -257,14 +235,12 @@ export proc jsend_crossthread
     mov rdx, 8
     call uv_async_alloc
 
-    mov [rsp+18h], rax ; AsyncTask
+    ; Store worker stack frame BEFORE posting so crosscall_on_gamethread cannot race!
+    mov [rax+asyncSize], rsp
     mov rcx, rax
     call uv_async_post
 
-    mov rax, [rsp+18h] ; AsyncTask
-    mov rdx, rsp ; stackptr
     mov rcx, [rsp+20h] ; event
-    mov [rax+asyncSize], rdx
     mov edx, -1
     call WaitForSingleObject
 
@@ -285,13 +261,13 @@ export proc jsend_crash
 endp
 
 export proc jsend_returnZero
-    stack 18h
-    lea rcx, [rsp+10h]
+    stack 28h
+    lea rcx, [rsp+20h]
     call JsGetAndClearException
     test eax, eax
     jnz _empty
 
-    mov rcx, [rsp+10h]
+    mov rcx, [rsp+20h]
     call jshook_fireError
 
 _empty:
@@ -307,17 +283,16 @@ export proc logHookAsyncCb
     jmp bedrockLogNp
 endp
 
-export proc logHook ; (int severity, char* format, ...)
+export proc logHook ; (int severity, /*dead*/ char* format, const char* msg)
     keep rbx
     stack 20h
     mov [rsp+30h],ecx ; severity
-    mov [rsp+38h],rdx ; format
-    mov [rsp+40h],r8 ; vl start
+    mov [rsp+40h],r8 ; vl start (const char* msg)
     mov [rsp+48h],r9
 
-    ; get the length of vsnprintf
+    ; get the length of vsnprintf (BDS 1.26 LTO dropped rdx and hardcoded "%s")
     lea r9, [rsp+40h] ; r9 = vl
-    mov r8, rdx ; r8 = format
+    lea r8, "%s" ; r8 = format
     xor edx, edx ; bufsize = null
     mov ecx, edx ; out = null
     call vsnprintf
@@ -335,7 +310,7 @@ export proc logHook ; (int severity, char* format, ...)
 
     ; format with vsnprintf
     lea r9, [rsp+40h] ; vl
-    mov r8, [rsp+38h] ; format
+    lea r8, "%s" ; r8 = format
     lea rdx, [rbx+1] ; bufsize
     lea rcx, [rax+asyncSize+10h] ; text
     mov rbx, rax
@@ -382,23 +357,29 @@ export proc raise_runtime_error
     const sizeofEXCEPTION_POINTERS 16
     const stackSize (sizeofEXCEPTION_RECORD + sizeofCONTEXT + sizeofEXCEPTION_POINTERS)
     const alignOffset 8
-    const stackOffset ((stackSize + 15) & ~15)+alignOffset
+    ; The first 20h bytes above rsp belong to the functions called from here (their home space).
+    ; The three structures start above them: a callee that stores its arguments or saved registers
+    ; there must not overwrite the exception pointers.
+    const shadowSize 32
+    const ptrsOffset (shadowSize + alignOffset)
+    const recordOffset (ptrsOffset + sizeofEXCEPTION_POINTERS)
+    const stackOffset ((stackSize + shadowSize + 15) & ~15)+alignOffset
 
     stack stackOffset ; exception_ptrs
 
-    lea rdx, [rsp+sizeofEXCEPTION_POINTERS+alignOffset] ; ExceptionRecord
+    lea rdx, [rsp+recordOffset] ; ExceptionRecord
     mov dword ptr[rdx], ecx ; ExceptionRecord.ExceptionCode
-    lea rcx, [rdx+sizeofEXCEPTION_RECORD] ; ContextRecord
-    mov [rsp+alignOffset], rdx; exception_ptrs.ExceptionRecord
-    mov [rsp+alignOffset+8], rcx; exception_ptrs.ContextRecord
+    lea rcx, [rdx+sizeofEXCEPTION_RECORD] ; ContextRecord, 16-byte aligned
+    mov [rsp+ptrsOffset], rdx; exception_ptrs.ExceptionRecord
+    mov [rsp+ptrsOffset+8], rcx; exception_ptrs.ContextRecord
     call RtlCaptureContext; RtlCaptureContext(&ContextRecord)
 
     lea r8, [sizeofEXCEPTION_RECORD-4]
-    lea rcx, [rdx+4] ; ExceptionRecord+4
+    lea rcx, [rsp+recordOffset+4] ; ExceptionRecord+4
     xor edx, edx
     call memset
 
-    lea rcx, [rsp+8] ; exception_ptrs
+    lea rcx, [rsp+ptrsOffset] ; exception_ptrs
     call runtimeErrorRaise
 endp
 
@@ -418,21 +399,31 @@ endp
 export def CommandOutputSenderHookCallback:qword
 export proc CommandOutputSenderHook
     stack 28h
-    lea rcx,[rbp+7]
+    lea rcx,[rbp+8]
     call CommandOutputSenderHookCallback
 endp
 
 export def commandQueue:qword
 export def MultiThreadQueueTryDequeue:qword
+export def consoleInputDequeuedPoint:qword
+export def consoleInputEmptyPoint:qword
 export proc ConsoleInputReader_getLine_hook
+    stack 20h
     mov rcx, commandQueue
-    jmp MultiThreadQueueTryDequeue
+    lea rdx, [rbp+1bb0h]
+    call MultiThreadQueueTryDequeue
+    unwind
+    test al, al
+    jz _empty
+    jmp consoleInputDequeuedPoint
+_empty:
+    jmp consoleInputEmptyPoint
 endp
 
 def gamelambdaptr:qword
 export def gameThreadStart:qword;
 export def gameThreadFinish:qword;
-export def gameThreadInner:qword ; void gamethread(void* lambda);
+export def gameThreadInner:qword ; unsigned int gamethread(void* arg);
 export def free:qword
 export def evWaitGameThreadEnd:qword
 proc gameThreadEntry
@@ -449,15 +440,24 @@ export def _Cnd_do_broadcast_at_thread_exit:qword
 
 export proc gameThreadHook
     stack 28h
-    mov rbx, rcx
     mov gamelambdaptr, rcx
     lea rcx, gameThreadEntry
     call uv_async_call
     mov rcx, evWaitGameThreadEnd
     mov rdx, -1
-    call WaitForSingleObject ; use over 20h bytes of stack?
-    unwind
-    jmp _Cnd_do_broadcast_at_thread_exit
+    call WaitForSingleObject
+    xor eax, eax
+endp
+
+export def serverThreadStartedOriginal:qword
+export def onServerThreadStarted:qword
+export proc serverThreadStartedHook
+    stack 28h
+    mov [rbp+0a8h], r14
+    mov rdx, r14
+    call serverThreadStartedOriginal
+    mov rcx, rdi
+    call onServerThreadStarted
 endp
 
 export def bedrock_server_exe_args:qword
@@ -478,24 +478,26 @@ endp
 
 export def cgateNodeLoop:qword
 export def updateEvTargetFire:qword
+export def updateLoopBack:qword
 
 export proc updateWithSleep
-    stack 28h
-    call cgateNodeLoop ; void cgateNodeLoop(uint64_t time) ; time = count of high_resolution_clock::time_point::time_since_epoch()
-    unwind
+    stack 20h
+    mov rcx, r12
+    call cgateNodeLoop ; void cgateNodeLoop(uint64_t time) ; time = count of steady_clock::time_point::time_since_epoch()
     mov rax, updateEvTargetFire
     test rax, rax
-    jz _ret
-    jmp updateEvTargetFire
-_ret:
-    ret
+    jz _loopBack
+    call rax
+_loopBack:
+    unwind
+    jmp updateLoopBack
 endp
 
 
 export def removeActor:qword
 
 export proc actorDestructorHook
-    stack 8
+    stack 28h
     call GetCurrentThreadId
     unwind
     cmp rax, nodeThreadId
@@ -511,72 +513,74 @@ export def enabledPacket:byte[PACKET_ID_COUNT]
 export def lastSenderNetId:qword
 
 export proc packetRawHook
-    ; dword ptr[rbp+0x1C0] - packetId
-    mov lastSenderNetId, r14 ; NetworkConnection
+    ; dword ptr[rbp+0x480] - packetId
+    ; qword ptr[rbp+0x490] - NetworkConnection*
+    mov rax, qword ptr[rbp+490h]
+    mov lastSenderNetId, rax ; NetworkConnection
 
-    mov edx, dword ptr[rbp+0x1C0]
-    lea rax, enabledPacket
-    mov al, byte ptr[rax+rdx]
-    unwind
-    test al, 0x01
+    mov edx, dword ptr[rbp+480h]
+    lea rcx, enabledPacket
+    mov cl, byte ptr[rcx+rdx]
+    test cl, 0x01
     jz _skipEvent
     mov rcx, rbp ; rbp
-    mov rdx, r14 ; NetworkConnection
+    mov rdx, rax ; NetworkConnection
     jmp onPacketRaw
  _skipEvent:
     ; rdx - packetId
-    lea rcx, [rbp+0x1C8] ; packet
+    lea rcx, [rbp+3f8h] ; packet
     jmp createPacketRaw
 endp
 
-export def packetBeforeOriginal:qword
 export def onPacketBefore:qword
-export proc packetBeforeHook
-    ; dword ptr[rbp+0x1C0] - packetId
-    stack 28h
-    lea rdx,qword ptr[rbp+0x80] ; original code
-    lea rcx,qword ptr[rbp+0x30] ; original code
-    call packetBeforeOriginal ; original code
-    unwind
-    lea rcx, enabledPacket
-    mov r8d, dword ptr[rbp+0x1C0] ; packetId
-    movzx ecx, byte ptr[rcx+r8]
-    test cl, 0x02
-    jz _skipEvent
-    mov rcx, rbp
-    mov rdx, rsp
-    ; r8 - packetId
-    mov [rbp+0x280], 0x1 ; assigns the correct value manually to bypass crashes - 1.20.61
-    jmp onPacketBefore
-_skipEvent:
-    ret
-endp
-
 export def onPacketAfter:qword
-export def handlePacket:qword
 export def __guard_dispatch_icall_fptr:qword
 
-export proc packetAfterHook
-    ; dword ptr[rbp+0x1C0] - packetId
+export proc packetHandleHook
+    ; dword ptr[rbp+0x480] - packetId
+    ; qword ptr[rbp+0x3f8] - shared_ptr<Packet>
+    ; qword ptr[rbp+0x490] - NetworkConnection*
+    ; qword ptr[rbp+0x418] - NetEventCallback*
+    ; r14 - NetworkIdentifier*
     stack 28h
 
-    ; orignal codes
-    mov r8, rsi ; callback
-    mov rdx, r14 ; NetworkConnection
-    mov rax, [rax+8]
-    call __guard_dispatch_icall_fptr ; ServerNetworkHandler::handle()
-
     lea r10, enabledPacket
-    mov r8d, dword ptr[rbp+0x1C0] ; packetId
+    mov r8d, dword ptr[rbp+480h] ; packetId
     movzx eax, byte ptr[r10+r8]
-    unwind
+    test al, 0x02
+    jz _runHandle
+    mov rcx, rbp
+    mov rdx, qword ptr[rbp+490h] ; NetworkConnection
+    ; r8d = packetId
+    call onPacketBefore
+    test eax, eax
+    jnz _done
+
+_runHandle:
+    mov rax, qword ptr[rbp+3f8h] ; Packet*
+    mov rcx, qword ptr[rax+20h]  ; Packet::mHandler
+    test rcx, rcx
+    jz _after
+    mov rax, [rcx]
+    mov rax, [rax+8]
+    mov rdx, r14                 ; NetworkIdentifier*
+    mov r8, qword ptr[rbp+418h]  ; NetEventCallback*
+    lea r9, [rbp+3f8h]           ; shared_ptr<Packet>&
+    call __guard_dispatch_icall_fptr
+
+_after:
+    lea r10, enabledPacket
+    mov r8d, dword ptr[rbp+480h] ; packetId
+    movzx eax, byte ptr[r10+r8]
     test al, 0x04
-    jz _skipEvent
-    mov rcx,[rbp+0x1C8] ; packet
-    mov rdx, r14 ; ni
-    ; r8 - packetId
+    jz _done
+    mov rcx, qword ptr[rbp+3f8h] ; Packet*
+    mov rdx, qword ptr[rbp+490h] ; NetworkConnection*
+    ; r8d = packetId
+    unwind
     jmp onPacketAfter
-_skipEvent:
+_done:
+    unwind
     ret
 endp
 
@@ -616,41 +620,48 @@ endp
 
 export def sendInternalOriginal:qword
 export def packetSendAllCancelPoint:qword
+export def packetSendAllSendOnlyPoint:qword
 
 export proc packetSendAllHook
     stack 28h
-    ; r12 - packet
-    ; rbx - ni
+    ; rsi - packet
+    ; rbx - NetworkIdentifierWithSubId*
+    ; r12 - prev NetworkIdentifierWithSubId* (or 0)
 
-    mov rax, [r12]
+    mov rax, [rsi]
+    mov rcx, rsi
     call [rax+8] ; packet.getId(), just constant return
 
     lea r10, enabledPacket
     mov ecx, eax
     mov al, byte ptr[rax+r10]
     test al, 0x08
-    jz _pass
+    jz _fastPath
 
-    mov r8, r12 ; packet
+    mov r8, rsi ; packet
     mov rdx, rbx ; ni
-    ; rcx = packetId
+    ; ecx = packetId
     call onPacketSend
 
     test eax, eax
-    jz _pass
+    jz _serialize
     unwind
     pop rax
     jmp packetSendAllCancelPoint
-_pass:
 
+_fastPath:
+    test r12, r12
+    jz _serialize
+    movzx eax, byte ptr[rbx+0b0h]
+    cmp al, byte ptr[r12+0b0h]
+    jne _serialize
     unwind
-    ; original codes
-    mov rax, [r12]
-    mov rcx, r12
-    movzx edi, byte ptr[rbx+0xa0]
-    movzx esi, byte ptr[rcx+0x10]
-    mov rax, qword ptr[rax+0x8]
-    jmp __guard_dispatch_icall_fptr
+    pop rax
+    jmp packetSendAllSendOnlyPoint
+
+_serialize:
+    unwind
+    ret
 endp
 
 export def onPacketSendInternal:qword
@@ -688,13 +699,14 @@ endp
 export def getLineProcessTask:qword
 export def std_cin:qword
 export def std_getline:qword
+export def std_ios_fail:qword
 export def std_string_ctor:qword
 
 export proc getline
     ; stack start
     keep rbx
     keep rsi
-    stack 18h
+    stack 28h
     mov rbx, rcx
 
 _loop:
@@ -702,7 +714,6 @@ _loop:
     mov rcx, getLineProcessTask
     lea rdx, [sizeOfCxxString+8]
     call uv_async_alloc
-    mov [rax+asyncSize+sizeOfCxxString], rbx ; task.cb = cb
     mov rsi, rax
 
     ; task.string.constructor();
@@ -715,12 +726,23 @@ _loop:
     mov r8, 10; LF, \n
     call std_getline
 
-    ; task.post();
+    ; basic_istream virtually inherits basic_ios. Test failbit/badbit, so
+    ; a final line with only eofbit set is delivered before the reader exits.
+    mov rdx, [rax]
+    movsxd rcx, [rdx+4]
+    add rcx, rax
+    call std_ios_fail
+    test al, al
+    jz _post
+    xor ebx, ebx ; cleanup task with no callback
+
+_post:
+    mov [rsi+asyncSize+sizeOfCxxString], rbx
     mov rcx, rsi
     call uv_async_post
-
-    ; goto _loop;
-    jmp _loop
+    test rbx, rbx
+    jnz _loop
+    xor eax, eax
 endp
 
 export def terminate:qword

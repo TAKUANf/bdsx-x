@@ -1,30 +1,29 @@
 import { abstract } from "../common";
-import { NativeClass, nativeClass, nativeField } from "../nativeclass";
-import { bool_t, int64_as_float_t } from "../nativetype";
+import { AbstractClass, NativeClass, nativeClass, nativeField } from "../nativeclass";
+import { bool_t, int32_t } from "../nativetype";
 import { Actor } from "./actor";
 import { Block, BlockSource } from "./block";
 import { Vec3 } from "./blockpos";
 import { HashedString } from "./hashedstring";
-import type { ItemDescriptor, ItemStack, ItemStackBase } from "./inventory";
+import { ItemDescriptor, ItemStack } from "./inventory";
 import { CompoundTag } from "./nbt";
 import type { Player } from "./player";
 
 export namespace cereal {
-    @nativeClass()
-    export class ReflectionCtx extends NativeClass {
-        @nativeField(int64_as_float_t)
-        u: int64_as_float_t;
-    }
+    /** A reference to the server's initialized reflection context. */
+    @nativeClass(null)
+    export class ReflectionCtx extends AbstractClass {}
 }
 
 export class ItemComponent extends NativeClass {
     static getIdentifier(): HashedString {
         abstract();
     }
-    buildNetworkTag(u?: cereal.ReflectionCtx): CompoundTag {
+    /** The caller owns the returned tag and must call dispose(). */
+    buildNetworkTag(context: cereal.ReflectionCtx): CompoundTag {
         abstract();
     }
-    initializeFromNetwork(tag: CompoundTag, u?: cereal.ReflectionCtx): bool_t {
+    initializeFromNetwork(tag: CompoundTag, context: cereal.ReflectionCtx): bool_t {
         abstract();
     }
     isCooldown(): this is CooldownItemComponent {
@@ -133,6 +132,7 @@ export class FoodItemComponent extends ItemComponent {
     canAlwaysEat(): boolean {
         abstract();
     }
+    /** Returns an owned copy. Call destruct() when finished. */
     getUsingConvertsToItemDescriptor(): ItemDescriptor {
         abstract();
     }
@@ -159,7 +159,7 @@ export class ProjectileItemComponent extends ItemComponent {
     getShootDir(player: Player, float: number): Vec3 {
         abstract();
     }
-    shootProjectile(blockSource: BlockSource, vec3: Vec3, _vec3: Vec3, float: number, player: Player): Actor {
+    shootProjectile(blockSource: BlockSource, aimPos: Vec3, aimDir: Vec3, power: number, player: Player | null): Actor | null {
         abstract();
     }
 }
@@ -173,13 +173,17 @@ export class RecordItemComponent extends ItemComponent {
 
 export class RenderOffsetsItemComponent extends ItemComponent {}
 
-/**
- * TODO: implement enum
- */
-type RepairItemResult = number;
+@nativeClass()
+export class RepairItemResult extends NativeClass {
+    @nativeField(ItemStack)
+    readonly resultItem: ItemStack;
+    @nativeField(int32_t)
+    readonly materialUsed: int32_t;
+}
 
 export class RepairableItemComponent extends ItemComponent {
-    handleItemRepair(itemStackBase: ItemStackBase, _itemStackBase: ItemStackBase): RepairItemResult {
+    /** The caller must destruct() the returned result after using its embedded item stack. */
+    handleItemRepair(inputItem: ItemStack, materialItem: ItemStack, allowBidirectionalRepair: boolean): RepairItemResult {
         abstract();
     }
 }

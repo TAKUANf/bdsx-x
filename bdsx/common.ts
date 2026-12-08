@@ -26,8 +26,7 @@ export namespace Direction {
 }
 
 export enum AttributeName {
-    /** @deprecated deleted */
-    ZombieSpawnReinforcementsChange = "minecraft:zombie.spawn.reinforcements",
+    ZombieSpawnReinforcementsChange = "minecraft:zombie.spawn_reinforcements",
     PlayerHunger = "minecraft:player.hunger",
     PlayerSaturation = "minecraft:player.saturation",
     PlayerExhaustion = "minecraft:player.exhaustion",

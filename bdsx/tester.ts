@@ -3,6 +3,7 @@ import { bedrockServer } from "./launcher";
 import { getCurrentStackLine, remapError } from "./source-map-support";
 import { timeout } from "./util";
 import { VoidPointer } from "./core";
+import { events } from "./event";
 
 let testnum = 1;
 let testcount = 0;
@@ -10,6 +11,16 @@ let done = 0;
 let testIsDone = false;
 
 const total: number[] = [0, 0, 0, 0];
+
+events.serverClose.on(() => {
+    if (testcount !== 0 && !testIsDone) {
+        logMessage(
+            `Server closed with ${total[Tester.State.Passed]} passed, ${total[Tester.State.Failed]} failed, ${total[Tester.State.Skipped]} skipped and ${
+                testcount - done
+            } pending (${testcount} tests)`,
+        );
+    }
+});
 
 function logError(message: string): void {
     console.error(colors.red(`[test] ${message}`));

@@ -2,7 +2,7 @@ import { LoopbackPacketSender } from "../bds/loopbacksender";
 import { abstract } from "../common";
 import { VoidPointer } from "../core";
 import { events } from "../event";
-import { AbstractClass, nativeClass, nativeField } from "../nativeclass";
+import { AbstractClass, nativeClass, NativeClass, nativeField } from "../nativeclass";
 import { bool_t, CxxString, uint16_t } from "../nativetype";
 import { CxxSharedPtr } from "../sharedpointer";
 import type { DimensionId } from "./actor";
@@ -108,7 +108,7 @@ export class ScriptFramework extends AbstractClass {
 }
 
 @nativeClass(0x70)
-export class SemVersion extends AbstractClass {
+export class SemVersion extends NativeClass {
     @nativeField(uint16_t)
     major: uint16_t;
     @nativeField(uint16_t)
@@ -161,6 +161,7 @@ export class ServerInstance extends AbstractClass {
     }
     /**
      * Disconnects a specific client with the given message
+     * @param skipMessage has no effect: the server always sends the message
      */
     disconnectClient(client: NetworkIdentifier, message: string = "disconnectionScreen.disconnected", skipMessage: boolean = false): void {
         abstract();

@@ -74,9 +74,13 @@ class PacketEvent extends Event<(...args: any[]) => void | CANCEL> {
     }
 }
 
+function isValidPacketId(packetId: number): boolean {
+    return Number.isInteger(packetId) && packetId >= 0 && packetId < PACKET_ID_COUNT;
+}
+
 function getNetEventTarget(type: events.PacketEventType, packetId: MinecraftPacketIds): PacketEvent {
-    if (packetId >>> 0 >= PACKET_ID_COUNT) {
-        throw Error(`Out of range: packetId < 0x100 (packetId=${packetId})`);
+    if (!isValidPacketId(packetId)) {
+        throw RangeError(`Packet ID ${packetId} must be an integer between 0 and ${PACKET_ID_COUNT - 1}`);
     }
     const idx = type * PACKET_ID_COUNT + packetId;
     let target = packetAllTargets[idx];
@@ -314,8 +318,12 @@ export namespace events {
     }
 
     export function packetEvent(type: PacketEventType, packetId: MinecraftPacketIds): Event<(...args: any[]) => void | CANCEL> | null {
-        if (packetId >>> 0 >= PACKET_ID_COUNT) {
-            console.error(`Out of range: packetId < 0x100 (type=${PacketEventType[type]}, packetId=${packetId})`);
+        if (!isValidPacketId(packetId)) {
+            console.error(`Packet ID ${packetId} must be an integer between 0 and ${PACKET_ID_COUNT - 1}`);
+            return null;
+        }
+        if (!Number.isInteger(type) || type < PacketEventType.Raw || type > PacketEventType.SendRaw) {
+            console.error(`Unknown packet event type ${type}`);
             return null;
         }
         const id = type * PACKET_ID_COUNT + packetId;

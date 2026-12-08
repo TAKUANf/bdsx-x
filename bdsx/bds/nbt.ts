@@ -2,7 +2,7 @@ import * as util from "util";
 import { bin } from "../bin";
 import { capi } from "../capi";
 import { abstract, TypedArrayBuffer } from "../common";
-import { StaticPointer, VoidPointer } from "../core";
+import { NativePointer, StaticPointer, VoidPointer } from "../core";
 import { CxxMap } from "../cxxmap";
 import { CxxVector } from "../cxxvector";
 import { AbstractClass, nativeClass, NativeClass, NativeClassType, nativeField } from "../nativeclass";
@@ -14,6 +14,15 @@ import { proc } from "./symbols";
 interface NBTStringifyable {
     stringify(indent?: number | string): string;
     writeTo(writer: NBTWriter): void;
+}
+
+function setArrayTagData(data: CxxVector<number>, input: TypedArrayBuffer, elements: number): void {
+    if (input.byteLength !== 0) data.setFromTypedArray(input);
+    if (data.size() > elements) data.resize(elements);
+}
+
+function setCompoundEntry<T>(compound: Record<string, T>, key: string, value: T): void {
+    Object.defineProperty(compound, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
 @nativeClass()
@@ -376,11 +385,11 @@ export class ByteArrayTag extends Tag {
     }
     set(array: TypedArrayBuffer | number[]): void {
         if (array instanceof Array) array = new Uint8Array(array);
-        this.data.setFromTypedArray(array);
+        setArrayTagData(this.data, array, array.byteLength);
     }
     get(idx: number): uint8_t {
         const data = this.data;
-        if (idx < 0 || idx >= data.size()) return undefined as any;
+        if (!Number.isInteger(idx) || idx < 0 || idx >= data.size()) return undefined as any;
         return data.get(idx);
     }
     size(): number {
@@ -463,14 +472,30 @@ export class ListTag<T extends Tag = Tag> extends Tag {
         for (let i = 0; i < size; i++) {
             dst.set(i, src.get(i).allocateClone());
         }
+        this.type = list.type;
     }
 
     get<_T extends Tag = T>(idx: number): _T {
+        if (!Number.isInteger(idx)) throw RangeError(`Invalid list index ${idx}`);
         return this.data.get(idx) as any;
     }
+    /** Replaces an element or appends at size. The caller retains ownership of tag. */
     set(idx: number, tag: T): void {
-        this.type = tag.getId();
-        return this.data.set(idx, tag);
+        const data = this.data;
+        const size = data.size();
+        if (!Number.isInteger(idx) || idx < 0 || idx > size) throw RangeError(`Invalid list index ${idx} for size ${size}`);
+        const previous = idx < size ? data.get(idx) : null;
+        const firstType = idx === 0 ? tag.getId() : undefined;
+        const replacement = tag.allocateClone();
+        try {
+            if (idx === size) data.push(replacement);
+            else data.set(idx, replacement);
+        } catch (err) {
+            replacement.dispose();
+            throw err;
+        }
+        if (firstType !== undefined) this.type = firstType;
+        if (previous !== null) previous.dispose();
     }
 
     push(tag: Tag): void {
@@ -489,11 +514,11 @@ export class ListTag<T extends Tag = Tag> extends Tag {
      */
     pop(): T | null {
         const back = this.data.back();
-        this.data.pop();
+        if (this.data.pop() && this.data.empty()) this.type = Tag.Type.End;
         return back;
     }
     size(): number {
-        abstract();
+        return this.data.size();
     }
 
     constructWith(data: T[]): void {
@@ -508,7 +533,7 @@ export class ListTag<T extends Tag = Tag> extends Tag {
 
     static constructWith<T extends Tag = Tag>(data?: T[]): ListTag<T> {
         const tag = new ListTag<T>(true);
-        if (data != null) tag.constructWith(data);
+        tag.constructWith(data ?? []);
         return tag;
     }
     static allocateWith<T extends Tag = Tag>(data?: T[]): ListTag<T> {
@@ -533,8 +558,11 @@ export class CompoundTagVariant extends AbstractClass {
     }
     set(tag: Tag): void {
         const v = tag.allocateClone();
-        this.emplace(v);
-        v.dispose();
+        try {
+            this.emplace(v);
+        } finally {
+            v.dispose();
+        }
     }
     emplace(tag: Tag): void {
         abstract();
@@ -549,7 +577,7 @@ export class CompoundTag extends Tag {
     value(): Record<string, any> {
         const out: Record<string, NBT> = {};
         for (const [key, value] of this.data.entries()) {
-            out[key] = value.get().value();
+            setCompoundEntry(out, key, value.get().value());
         }
         return out;
     }
@@ -633,17 +661,17 @@ export class IntArrayTag extends Tag {
 
     constructWith(data: Int32Array): void {
         this.construct();
-        this.data.setFromTypedArray(data);
+        this.set(data);
     }
 
     set(array: Int32Array | number[]): void {
         if (!(array instanceof Int32Array)) array = new Int32Array(array);
-        this.data.setFromTypedArray(array);
+        setArrayTagData(this.data, array, array.length);
     }
 
     get(idx: number): int32_t {
         const data = this.data;
-        if (idx < 0 || idx >= data.size()) return undefined as any;
+        if (!Number.isInteger(idx) || idx < 0 || idx >= data.size()) return undefined as any;
         return this.data.get(idx);
     }
 
@@ -669,7 +697,9 @@ export class IntArrayTag extends Tag {
         return `IntArrayTag ${util.inspect(this.data.toTypedArray(Int32Array), options)}`;
     }
 
-    static readonly vftable = proc["??_7IntArrayTag@@6B@"];
+    static get vftable(): NativePointer {
+        return proc["??_7IntArrayTag@@6B@"];
+    }
 }
 
 export type NBT = Int32Array | Uint8Array | NBT.Compound | NBT[] | NBT.Primitive | NBT.Numeric | number | string | Tag | boolean | null;
@@ -1181,7 +1211,7 @@ export namespace NBT {
                         return obj;
                     }
                     const key = readKeyContinue();
-                    obj[key] = readValue();
+                    setCompoundEntry(obj, key, readValue());
 
                     for (;;) {
                         skipSpace();
@@ -1194,7 +1224,7 @@ export namespace NBT {
                                 p++;
                                 skipSpace();
                                 const key = readKeyContinue();
-                                obj[key] = readValue();
+                                setCompoundEntry(obj, key, readValue());
                                 break;
                             }
                             default:

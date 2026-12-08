@@ -3,52 +3,60 @@ import { proc } from "./bds/symbols";
 import { NativePointer, StaticPointer, VoidPointer } from "./core";
 import { makefunc } from "./makefunc";
 import { NativeClass } from "./nativeclass";
-import { CommandParameterNativeType, NativeType, Type as DataType, Type } from "./nativetype";
+import { CommandParameterNativeType, CxxString, NativeType, Type as DataType, Type } from "./nativetype";
 import * as colors from "colors";
 
 /**
  * For finding the default enum parser.
  * There is no default parser symbol, but many parsers refer to the default parser.
  */
-function selectMore(...symbols: string[]): NativePointer {
+function resolveDefaultEnumParser(symbols: readonly string[]): NativePointer {
     interface Item {
         addr: NativePointer;
         count: number;
         symbol: string;
     }
-    let maximum: Item = {
-        addr: new NativePointer(),
-        count: 0,
-        symbol: "",
-    };
+    let maximum: Item | undefined;
+    let missing = 0;
     const map = new Map<string, Item>();
     for (const symbol of symbols) {
+        if (!(symbol in proc)) {
+            ++missing;
+            continue;
+        }
         const addr = proc[symbol];
         const addrbin = addr.getAddressBin();
         let item = map.get(addrbin);
         if (item === undefined) {
             map.set(addrbin, (item = { count: 1, addr, symbol }));
         } else {
-            item.count = (item.count + 1) | 0;
+            ++item.count;
         }
-        if (item.count > maximum.count) {
+        if (maximum === undefined || item.count > maximum.count) {
             maximum = item;
         }
     }
+    let runnerUpCount = 0;
     for (const item of map.values()) {
         if (item !== maximum) {
-            console.error(colors.yellow(`[BDSX] selectMore exception: ${item.symbol}`));
+            runnerUpCount = Math.max(runnerUpCount, item.count);
+            console.error(colors.yellow(`[BDSX] Different enum parser: ${item.symbol}`));
         }
+    }
+    // For a partial symbol set, use a result only if resolving the missing symbols could not change the winner.
+    if (maximum === undefined || (missing !== 0 && maximum.count <= runnerUpCount + missing)) {
+        throw Error(`Cannot identify the default command enum parser (${symbols.length - missing}/${symbols.length} symbols found)`);
     }
     return maximum.addr;
 }
 
 const parsers = new Map<DataType<any>, VoidPointer>();
-const stringParser =
-    proc[
-        "??$parse@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z"
-    ];
-let enumParser: VoidPointer = selectMore(
+const parseRules = new Map<DataType<any>, VoidPointer>();
+// BDSX manifest alias for the callback that writes a 32-bit enum value, registered by /difficulty on 1.26.66.1.
+const intEnumParserSymbol = "CommandRegistry::parseEnum (32-bit value)";
+const stringParserSymbol =
+    "??$parse@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z";
+const enumParserSymbols = [
     "??$parseEnum@W4Mode@ExecuteCommand@@U?$DefaultIdConverter@W4Mode@ExecuteCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
     "??$parseEnum@W4DebuggerAction@ScriptDebugCommand@@U?$DefaultIdConverter@W4DebuggerAction@ScriptDebugCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
     "??$parseEnum@W4ActionType@ResourceUriCommand@@U?$DefaultIdConverter@W4ActionType@ResourceUriCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
@@ -56,7 +64,8 @@ let enumParser: VoidPointer = selectMore(
     "??$parseEnum@W4WatchdogAction@ScriptDebugCommand@@U?$DefaultIdConverter@W4WatchdogAction@ScriptDebugCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
     "??$parseEnum@W4Biomes@LocateCommandUtil@@U?$DefaultIdConverter@W4Biomes@LocateCommandUtil@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
     "??$parseEnum@W4ActorLocation@@U?$DefaultIdConverter@W4ActorLocation@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-);
+];
+let enumParser: VoidPointer | undefined;
 
 function passNativeTypeCtorParams<T>(
     type: Type<T>,
@@ -128,28 +137,66 @@ export namespace commandParser {
         String,
     }
 
-    export function get<T>(type: DataType<T>): VoidPointer {
+    const explicitParser = <T>(type: DataType<T>): VoidPointer | null => {
         if (type instanceof CommandMappedValue && type.getParser !== undefined) {
             return type.getParser();
         }
-        const parser = parsers.get(type);
-        if (parser != null) return parser;
-        throw Error(`${type.name} parser not found`);
+        return parsers.get(type) ?? null;
+    };
+
+    // On Windows x64, ParamParseRule starts with the ParseFunction member pointer.
+    // Its initializer runs in native startup, so read the contents when a command needs them.
+    const ruleParser = <T>(type: DataType<T>): VoidPointer => {
+        const rule = getParseRule(type);
+        if (rule === null) throw Error(`${type.name} parser not found`);
+        const parser = rule.as(StaticPointer).getNullablePointer();
+        if (parser === null) throw Error(`${type.name} parse rule has no initialized parser`);
+        return parser;
+    };
+
+    export function get<T>(type: DataType<T>): VoidPointer {
+        return explicitParser(type) ?? ruleParser(type);
+    }
+
+    /** mParseOverride for a normal parameter with a native parse rule. */
+    export function getParseOverride<T>(type: DataType<T>): VoidPointer | null {
+        const parser = explicitParser(type);
+        if (parser !== null) return parser;
+        // Native bool parameters have a valid rule whose ParseFunction and override are both null.
+        if (getParseRule(type) === null) throw Error(`${type.name} parser not found`);
+        return null;
     }
 
     export function has<T>(type: DataType<T>): boolean {
         if (type instanceof CommandMappedValue && type.getParser !== undefined) return true;
-        return parsers.has(type);
+        return parsers.has(type) || getParseRule(type) !== null;
     }
 
     export function load(symbols: CommandSymbols): void {
-        for (const [type, addr] of symbols.iterateParsers()) {
+        // Resolve both sets before publishing anything, since either iterator can fail.
+        const resolvedParsers = Array.from(symbols.iterateParsers());
+        const resolvedRules = Array.from(symbols.iterateParseRules());
+        for (const [type, addr] of resolvedParsers) {
             parsers.set(type, addr);
+        }
+        for (const [type, addr] of resolvedRules) {
+            parseRules.set(type, addr);
         }
     }
 
     export function set(type: DataType<any>, parserFnPointer: VoidPointer): void {
         parsers.set(type, parserFnPointer);
+    }
+
+    export function getParseRule<T>(type: DataType<T>): VoidPointer | null {
+        const rule = parseRules.get(type);
+        if (rule === undefined) return null;
+        if (rule.isNull()) throw Error(`${type.name} has a null parse rule`);
+        return rule;
+    }
+
+    export function setParseRule(type: DataType<any>, parseRulePointer: VoidPointer): void {
+        parseRules.set(type, parseRulePointer);
     }
 
     /**
@@ -160,12 +207,13 @@ export namespace commandParser {
     }
 
     export function getType(parser: VoidPointer): Type {
-        if (parser.equalsptr(stringParser)) {
+        const stringParser = stringParserSymbol in proc ? proc[stringParserSymbol] : getParseRule(CxxString) !== null ? ruleParser(CxxString) : null;
+        if (stringParser !== null && parser.equalsptr(stringParser)) {
             return Type.String;
-        } else if (parser.equalsptr(enumParser)) {
-            return Type.Int;
-        } else {
-            return Type.Unknown;
         }
+        enumParser ??= intEnumParserSymbol in proc ? proc[intEnumParserSymbol] : resolveDefaultEnumParser(enumParserSymbols);
+        if (parser.equalsptr(enumParser)) return Type.Int;
+        if (stringParser === null) throw Error("Cannot classify the command enum parser without the string parser symbol");
+        return Type.Unknown;
     }
 }

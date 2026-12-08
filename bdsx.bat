@@ -1,14 +1,17 @@
 @echo off
+setlocal
 
-set cwd=%cd%
-cd /D "%~dp0"
+set "serverExit=0"
+pushd "%~dp0" || exit /b 1
 
 rem check modules
-if not exist "node_modules" call update.bat
-if %errorlevel% neq 0 exit /b %errorlevel%
+if not exist "node_modules" (
+    call update.bat || goto _failed
+)
 
-if not exist "bedrock_server\bedrock_server.exe" call update.bat
-if %errorlevel% neq 0 exit /b %errorlevel%
+if not exist "bedrock_server\bedrock_server.exe" (
+    call update.bat || goto _failed
+)
 
 rem remove junk
 del /f bedrock_server\bdsx_shell_data.ini >nul 2>nul
@@ -18,23 +21,29 @@ rem loop begin
 
 rem shellprepare
 call npm run -s shellprepare
-if %errorlevel% equ 2 (
-    rmdir /s /q .\node_modules
-    call update.bat
-    goto _loop
-) else if %errorlevel% neq 1 (
-    goto _end
-)
+set "prepareExit=%errorlevel%"
+if %prepareExit% equ 1 goto _launch
+if %prepareExit% neq 2 goto _end
+rmdir /s /q .\node_modules
+call update.bat
+set "prepareExit=%errorlevel%"
+if %prepareExit% neq 0 goto _end
+goto _loop
 
 rem launch
-cd bedrock_server
+:_launch
+cd bedrock_server || goto _failed
 bedrock_server.exe ..
-echo exit=%errorlevel% >>bdsx_shell_data.ini
+set "serverExit=%errorlevel%"
+>>bdsx_shell_data.ini echo exit=%serverExit%
 cd ..
 
 rem loop end
 goto _loop
+:_failed
+set "prepareExit=%errorlevel%"
 :_end
 
-cd /D "%cwd%"
-exit /b
+if %prepareExit% neq 0 set "serverExit=%prepareExit%"
+popd
+exit /b %serverExit%

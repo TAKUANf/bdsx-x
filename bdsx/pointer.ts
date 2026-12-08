@@ -97,8 +97,11 @@ export class CxxStringWrapper extends NativeClass {
             this.capacity = nsize;
 
             const dest = msAlloc.allocate(nsize + 1);
-            dest.copyFrom(orivalue, this.length);
-            if (capacity >= 0x10) msAlloc.deallocate(orivalue, capacity);
+            // The terminator belongs to the text: native code reads up to it.
+            dest.copyFrom(orivalue, this.length + 1);
+            // A buffer holds capacity + 1 bytes and has to be released with that size: from 0x1000 bytes on,
+            // the allocator keeps the address of the real block in front of the buffer.
+            if (capacity >= 0x10) msAlloc.deallocate(orivalue, capacity + 1);
             this.setPointer(dest);
             if (dest === null) {
                 this.setString("[out of memory]\0");

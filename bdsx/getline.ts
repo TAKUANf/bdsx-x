@@ -8,7 +8,7 @@ import { makefunc } from "./makefunc";
 import { CxxString, NativeType, void_t } from "./nativetype";
 import { CxxStringWrapper } from "./pointer";
 
-type GetLineCallback = (line: string | null) => void;
+type GetLineCallback = (line: string) => void;
 
 const getline =
     proc[
@@ -25,12 +25,22 @@ if (!string_ctor || !string_dtor) {
 let inputEncoding = Encoding.Ansi;
 
 asmcode.std_cin = dll.msvcp140.std_cin;
+asmcode.std_ios_fail = dll.msvcp140.module.getProcAddress("?fail@ios_base@std@@QEBA_NXZ");
 asmcode.getLineProcessTask = makefunc.np(
     (asyncTask: StaticPointer) => {
         const str = asyncTask.addAs(CxxStringWrapper, uv_async.sizeOfTask);
-        const value = str.valueAs(inputEncoding) as string;
-        str[NativeType.dtor]();
-        const cb: GetLineCallback = asyncTask.getJsValueRef(uv_async.sizeOfTask + string_size);
+        const callbackOffset = uv_async.sizeOfTask + string_size;
+        if (asyncTask.getNullablePointer(callbackOffset) === null) {
+            str[NativeType.dtor]();
+            return;
+        }
+        const cb: GetLineCallback = asyncTask.getJsValueRef(callbackOffset);
+        let value: string;
+        try {
+            value = str.valueAs(inputEncoding) as string;
+        } finally {
+            str[NativeType.dtor]();
+        }
         cb(value);
     },
     void_t,
@@ -40,13 +50,8 @@ asmcode.getLineProcessTask = makefunc.np(
 asmcode.std_getline = getline;
 asmcode.std_string_ctor = string_ctor;
 
-// const endTask = makefunc.np((asyncTask:StaticPointer)=>{
-//     const cb:GetLineCallback = asyncTask.getJsValueRef(uv_async.sizeOfTask);
-//     cb(null);
-// }, void_t, null, StaticPointer);
-
 export class GetLine {
-    private readonly thread: ThreadHandle;
+    private thread: ThreadHandle | null;
     constructor(private readonly online: (line: string) => void) {
         chakraUtil.JsAddRef(this.online);
 
@@ -61,7 +66,10 @@ export class GetLine {
     }
 
     close(): void {
+        if (this.thread === null) return;
         dll.kernel32.TerminateThread(this.thread, 0);
+        this.thread.close();
+        this.thread = null;
         chakraUtil.JsRelease(this.online);
         uv_async.close();
     }

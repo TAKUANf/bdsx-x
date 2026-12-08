@@ -127,6 +127,7 @@ function build(): void {
 
 function exit(exitCode: ExitCode): never {
     if (exitCode === ExitCode.RunBDSX) {
+        data.startAt = Date.now().toString();
         delete data.exit;
         shellPrepareData.save(data);
     } else {
@@ -137,7 +138,6 @@ function exit(exitCode: ExitCode): never {
 
 function firstLaunch(): never {
     build();
-    data.startAt = Date.now() + "";
     exit(ExitCode.RunBDSX);
 }
 
@@ -165,6 +165,8 @@ function repeatedLaunch(): void {
         case BdsxExitCode.InstallNpm:
             console.error(`[BDSX] Requesting 'npm i'`);
             exit(ExitCode.InstallNpm);
+            break;
+        case BdsxExitCode.StartupFailed:
             break;
         default: {
             console.log(`Exited with code ${exitCode < 0 || exitCode > 0x1000000 ? "0x" + (exitCode >>> 0).toString(16) : exitCode}`);

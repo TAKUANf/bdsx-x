@@ -678,7 +678,7 @@ export abstract class CxxVector<T> extends NativeClass implements Iterable<T> {
                         const bytes = endptr.subptr(beginptr);
                         const n = Math.floor(bytes / type.BYTES_PER_ELEMENT);
                         const out = new type(n);
-                        if (beginptr !== null) beginptr.copyTo(out, out.byteLength);
+                        if (out.byteLength !== 0) beginptr.copyTo(out, out.byteLength);
                         return out;
                     }
 

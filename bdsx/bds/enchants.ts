@@ -2,7 +2,7 @@ import { abstract } from "../common";
 import { CxxVector } from "../cxxvector";
 import { NativeClass, nativeClass, nativeField, NativeStruct } from "../nativeclass";
 import { int32_t, uint32_t, uint8_t } from "../nativetype";
-import { ItemStack } from "./inventory";
+import type { ItemStackBase } from "./inventory";
 
 export namespace Enchant {
     export enum Type {
@@ -43,6 +43,11 @@ export namespace Enchant {
         CrossbowPiercing,
         CrossbowQuickCharge,
         SoulSpeed,
+        SwiftSneak,
+        WindBurst,
+        Density,
+        Breach,
+        Lunge,
 
         /** @deprecated */
         NumEnchantments = -1,
@@ -91,8 +96,11 @@ export enum EnchantmentNames {
     SoulSpeed = 36,
     SwiftSneak = 37,
     WindBurst = 38,
+    Density = 39,
+    /** @deprecated Use Density. */
     Desnsity = 39,
     Breach = 40,
+    Lunge = 41,
 }
 
 export type Enchantments = EnchantmentNames | Enchant.Type;
@@ -121,16 +129,16 @@ export class ItemEnchants extends NativeClass {
 }
 
 export namespace EnchantUtils {
-    export function applyEnchant(itemStack: ItemStack, enchant: Enchantments, level: number, allowUnsafe: boolean): boolean {
+    export function applyEnchant(itemStack: ItemStackBase, enchant: Enchantments, level: number, allowUnsafe: boolean): boolean {
         abstract();
     }
-    export function getEnchantLevel(enchant: Enchantments, itemStack: ItemStack): number {
+    export function getEnchantLevel(enchant: Enchantments, itemStack: ItemStackBase): number {
         abstract();
     }
-    export function hasCurse(itemStack: ItemStack): boolean {
+    export function hasCurse(itemStack: ItemStackBase): boolean {
         abstract();
     }
-    export function hasEnchant(enchant: Enchantments, itemStack: ItemStack): boolean {
+    export function hasEnchant(enchant: Enchantments, itemStack: ItemStackBase): boolean {
         abstract();
     }
 }

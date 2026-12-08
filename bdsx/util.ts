@@ -133,7 +133,17 @@ export function unhex(hex: string): Uint8Array {
     }
     return out;
 }
-export const _tickCallback: () => void = (process as any)._tickCallback;
+const runNextTicks: unknown = (process as any)._tickCallback;
+/**
+ * Runs the queued process.nextTick callbacks and promise jobs now.
+ * It is an internal function of Node.js. Without it the queues run when the current call from native code returns.
+ */
+export const _tickCallback: () => void =
+    typeof runNextTicks === "function"
+        ? (runNextTicks as () => void)
+        : () => {
+              // nothing to run by hand
+          };
 
 /**
  * @param lineIndex first line is zero

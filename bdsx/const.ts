@@ -1,1 +1,1 @@
-export const PACKET_ID_COUNT = 0x140; // MinecraftPacketIds.EndId = 0x136
+export const PACKET_ID_COUNT = 0x180; // MinecraftPacketIds.EndId = 361 (0x169)

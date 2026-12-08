@@ -79,6 +79,10 @@ export class OnHitSubcomponent extends AbstractClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
 
+    /**
+     * @deprecated BDS 1.26 builds on-hit subcomponents from their definitions and has no
+     * `OnHitSubcomponent::readfromJSON`; calling this throws.
+     */
     readfromJSON(json: JsonValue): void_t {
         abstract();
     }

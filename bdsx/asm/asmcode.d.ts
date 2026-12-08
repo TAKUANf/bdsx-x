@@ -28,6 +28,8 @@ export namespace asmcode {
     export const addressof_pointer_js2class:NativePointer;
     export let NativePointer:VoidPointer;
     export const addressof_NativePointer:NativePointer;
+    export let callJsFunctionBridge:VoidPointer;
+    export const addressof_callJsFunctionBridge:NativePointer;
     export let memset:VoidPointer;
     export const addressof_memset:NativePointer;
     export let uv_async_call:VoidPointer;
@@ -67,6 +69,10 @@ export namespace asmcode {
     export const addressof_commandQueue:NativePointer;
     export let MultiThreadQueueTryDequeue:VoidPointer;
     export const addressof_MultiThreadQueueTryDequeue:NativePointer;
+    export let consoleInputDequeuedPoint:VoidPointer;
+    export const addressof_consoleInputDequeuedPoint:NativePointer;
+    export let consoleInputEmptyPoint:VoidPointer;
+    export const addressof_consoleInputEmptyPoint:NativePointer;
     export const ConsoleInputReader_getLine_hook:NativePointer;
     export let gameThreadStart:VoidPointer;
     export const addressof_gameThreadStart:NativePointer;
@@ -81,6 +87,11 @@ export namespace asmcode {
     export let _Cnd_do_broadcast_at_thread_exit:VoidPointer;
     export const addressof__Cnd_do_broadcast_at_thread_exit:NativePointer;
     export const gameThreadHook:NativePointer;
+    export let serverThreadStartedOriginal:VoidPointer;
+    export const addressof_serverThreadStartedOriginal:NativePointer;
+    export let onServerThreadStarted:VoidPointer;
+    export const addressof_onServerThreadStarted:NativePointer;
+    export const serverThreadStartedHook:NativePointer;
     export let bedrock_server_exe_args:VoidPointer;
     export const addressof_bedrock_server_exe_args:NativePointer;
     export let bedrock_server_exe_argc:number;
@@ -94,6 +105,8 @@ export namespace asmcode {
     export const addressof_cgateNodeLoop:NativePointer;
     export let updateEvTargetFire:VoidPointer;
     export const addressof_updateEvTargetFire:NativePointer;
+    export let updateLoopBack:VoidPointer;
+    export const addressof_updateLoopBack:NativePointer;
     export const updateWithSleep:NativePointer;
     export let removeActor:VoidPointer;
     export const addressof_removeActor:NativePointer;
@@ -108,18 +121,13 @@ export namespace asmcode {
     export let lastSenderNetId:VoidPointer;
     export const addressof_lastSenderNetId:NativePointer;
     export const packetRawHook:NativePointer;
-    export let packetBeforeOriginal:VoidPointer;
-    export const addressof_packetBeforeOriginal:NativePointer;
     export let onPacketBefore:VoidPointer;
     export const addressof_onPacketBefore:NativePointer;
-    export const packetBeforeHook:NativePointer;
     export let onPacketAfter:VoidPointer;
     export const addressof_onPacketAfter:NativePointer;
-    export let handlePacket:VoidPointer;
-    export const addressof_handlePacket:NativePointer;
     export let __guard_dispatch_icall_fptr:VoidPointer;
     export const addressof___guard_dispatch_icall_fptr:NativePointer;
-    export const packetAfterHook:NativePointer;
+    export const packetHandleHook:NativePointer;
     export let sendOriginal:VoidPointer;
     export const addressof_sendOriginal:NativePointer;
     export let onPacketSend:VoidPointer;
@@ -129,6 +137,8 @@ export namespace asmcode {
     export const addressof_sendInternalOriginal:NativePointer;
     export let packetSendAllCancelPoint:VoidPointer;
     export const addressof_packetSendAllCancelPoint:NativePointer;
+    export let packetSendAllSendOnlyPoint:VoidPointer;
+    export const addressof_packetSendAllSendOnlyPoint:NativePointer;
     export const packetSendAllHook:NativePointer;
     export let onPacketSendInternal:VoidPointer;
     export const addressof_onPacketSendInternal:NativePointer;
@@ -139,6 +149,8 @@ export namespace asmcode {
     export const addressof_std_cin:NativePointer;
     export let std_getline:VoidPointer;
     export const addressof_std_getline:NativePointer;
+    export let std_ios_fail:VoidPointer;
+    export const addressof_std_ios_fail:NativePointer;
     export let std_string_ctor:VoidPointer;
     export const addressof_std_string_ctor:NativePointer;
     export const getline:NativePointer;

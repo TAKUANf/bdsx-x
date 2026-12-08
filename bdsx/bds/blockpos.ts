@@ -1,9 +1,7 @@
 import { CommandParameterType } from "../commandparam";
-import { abstract, VectorXY, VectorXYZ, VectorXZ } from "../common";
+import { VectorXY, VectorXYZ, VectorXZ } from "../common";
 import { nativeClass, nativeField, NativeStruct } from "../nativeclass";
 import { bin64_t, bool_t, float32_t, int32_t, NativeType, uint16_t, uint8_t } from "../nativetype";
-import { procHacker } from "../prochacker";
-import { proc } from "./symbols";
 
 export enum Facing {
     Down,
@@ -16,21 +14,20 @@ export enum Facing {
     Max,
 }
 
+const Y_ROT_TO_FACING = [Facing.South, Facing.West, Facing.North, Facing.East];
+
 export namespace Facing {
-    export const convertYRotationToFacingDirection: (yRotation: number) => number = procHacker.js(
-        "?convertYRotationToFacingDirection@Facing@@SAEM@Z",
-        uint8_t,
-        null,
-        float32_t,
-    );
+    export function convertYRotationToFacingDirection(yRotation: number): number {
+        return Y_ROT_TO_FACING[Math.floor(yRotation / 90 + 0.5) & 3];
+    }
 }
 
 @nativeClass()
 export class BlockPos extends NativeStruct {
-    static readonly MIN = proc["?MIN@BlockPos@@2V1@B"].as(BlockPos);
-    static readonly MAX = proc["?MAX@BlockPos@@2V1@B"].as(BlockPos);
-    static readonly ZERO = proc["?ZERO@BlockPos@@2V1@B"].as(BlockPos);
-    static readonly ONE = proc["?ONE@BlockPos@@2V1@B"].as(BlockPos);
+    static readonly MIN: BlockPos;
+    static readonly MAX: BlockPos;
+    static readonly ZERO: BlockPos;
+    static readonly ONE: BlockPos;
 
     @nativeField(int32_t)
     x: int32_t;
@@ -115,7 +112,7 @@ export class BlockPos extends NativeStruct {
     }
 
     relative(facing: Facing, steps: number): BlockPos {
-        abstract();
+        return this.getSide(facing, steps);
     }
 
     static create(pos: Vec3): BlockPos;
@@ -139,7 +136,10 @@ export class BlockPos extends NativeStruct {
     }
 }
 
-BlockPos.prototype.relative = procHacker.js("?relative@BlockPos@@QEBA?AV1@EH@Z", BlockPos, { this: BlockPos, structureReturn: true }, uint8_t, int32_t);
+(BlockPos as any).MIN = BlockPos.create(-2147483648, -2147483648, -2147483648);
+(BlockPos as any).MAX = BlockPos.create(2147483647, 2147483647, 2147483647);
+(BlockPos as any).ZERO = BlockPos.create(0, 0, 0);
+(BlockPos as any).ONE = BlockPos.create(1, 1, 1);
 
 @nativeClass()
 export class ChunkPos extends NativeStruct {
@@ -177,10 +177,10 @@ export class ChunkPos extends NativeStruct {
 export class ChunkBlockPos extends NativeStruct {
     @nativeField(uint8_t)
     x: uint8_t;
-    @nativeField(uint16_t)
-    y: uint16_t;
     @nativeField(uint8_t)
     z: uint8_t;
+    @nativeField(uint16_t)
+    y: uint16_t;
 
     set(pos: ChunkBlockPos | VectorXYZ): void {
         this.x = pos.x;
@@ -243,19 +243,19 @@ export class Vec2 extends NativeStruct {
 
 @nativeClass()
 export class Vec3 extends NativeStruct {
-    static readonly MIN = proc["?MIN@Vec3@@2V1@B"].as(Vec3);
-    static readonly MAX = proc["?MAX@Vec3@@2V1@B"].as(Vec3);
-    static readonly ZERO = proc["?ZERO@Vec3@@2V1@B"].as(Vec3);
-    static readonly HALF = proc["?HALF@Vec3@@2V1@B"].as(Vec3);
-    static readonly ONE = proc["?ONE@Vec3@@2V1@B"].as(Vec3);
-    static readonly TWO = proc["?TWO@Vec3@@2V1@B"].as(Vec3);
+    static readonly MIN: Vec3;
+    static readonly MAX: Vec3;
+    static readonly ZERO: Vec3;
+    static readonly HALF: Vec3;
+    static readonly ONE: Vec3;
+    static readonly TWO: Vec3;
 
-    static readonly UNIT_X = proc["?UNIT_X@Vec3@@2V1@B"].as(Vec3);
-    static readonly NEG_UNIT_X = proc["?NEG_UNIT_X@Vec3@@2V1@B"].as(Vec3);
-    static readonly UNIT_Y = proc["?UNIT_Y@Vec3@@2V1@B"].as(Vec3);
-    static readonly NEG_UNIT_Y = proc["?NEG_UNIT_Y@Vec3@@2V1@B"].as(Vec3);
-    static readonly UNIT_Z = proc["?UNIT_Z@Vec3@@2V1@B"].as(Vec3);
-    static readonly NEG_UNIT_Z = proc["?NEG_UNIT_Z@Vec3@@2V1@B"].as(Vec3);
+    static readonly UNIT_X: Vec3;
+    static readonly NEG_UNIT_X: Vec3;
+    static readonly UNIT_Y: Vec3;
+    static readonly NEG_UNIT_Y: Vec3;
+    static readonly UNIT_Z: Vec3;
+    static readonly NEG_UNIT_Z: Vec3;
 
     @nativeField(float32_t)
     x: float32_t;
@@ -385,16 +385,33 @@ export class Vec3 extends NativeStruct {
     }
 
     static directionFromRotation(rotation: Vec2): Vec3 {
-        abstract();
+        const pitch = rotation.x * (Math.PI / 180);
+        const yaw = rotation.y * (Math.PI / 180);
+        const cosPitch = Math.cos(pitch);
+        return Vec3.create(-Math.sin(yaw) * cosPitch, -Math.sin(pitch), Math.cos(yaw) * cosPitch);
     }
 
     static rotationFromDirection(direction: Vec3): Vec2 {
-        abstract();
+        const horiz = Math.sqrt(direction.x * direction.x + direction.z * direction.z);
+        const pitch = Math.atan2(direction.y, horiz) * (-180 / Math.PI);
+        const yaw = Math.atan2(direction.z, direction.x) * (180 / Math.PI) - 90;
+        return Vec2.create(pitch, yaw);
     }
 }
 
-Vec3.directionFromRotation = procHacker.js("?directionFromRotation@Vec3@@SA?AV1@AEBVVec2@@@Z", Vec3, { structureReturn: true }, Vec2);
-Vec3.rotationFromDirection = procHacker.js("?rotationFromDirection@Vec3@@SA?AVVec2@@AEBV1@@Z", Vec2, { structureReturn: true }, Vec3);
+const FLT_MAX = 3.4028234663852886e38;
+(Vec3 as any).MIN = Vec3.create(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+(Vec3 as any).MAX = Vec3.create(FLT_MAX, FLT_MAX, FLT_MAX);
+(Vec3 as any).ZERO = Vec3.create(0, 0, 0);
+(Vec3 as any).HALF = Vec3.create(0.5, 0.5, 0.5);
+(Vec3 as any).ONE = Vec3.create(1, 1, 1);
+(Vec3 as any).TWO = Vec3.create(2, 2, 2);
+(Vec3 as any).UNIT_X = Vec3.create(1, 0, 0);
+(Vec3 as any).NEG_UNIT_X = Vec3.create(-1, 0, 0);
+(Vec3 as any).UNIT_Y = Vec3.create(0, 1, 0);
+(Vec3 as any).NEG_UNIT_Y = Vec3.create(0, -1, 0);
+(Vec3 as any).UNIT_Z = Vec3.create(0, 0, 1);
+(Vec3 as any).NEG_UNIT_Z = Vec3.create(0, 0, -1);
 
 @nativeClass()
 export class RelativeFloat extends NativeStruct {

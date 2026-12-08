@@ -1,5 +1,5 @@
 import { asm, Register } from "bdsx/assembler";
-import { proc } from "bdsx/bds/symbols";
+import { NativeModule } from "bdsx/dll";
 import { makefunc } from "bdsx/makefunc";
 import { int16_t, int32_t, void_t } from "bdsx/nativetype";
 
@@ -16,7 +16,7 @@ import { int16_t, int32_t, void_t } from "bdsx/nativetype";
 // XMM3 = 4nd parameter for float
 // stack frame must be aligned with 16 bytes
 
-const printf = proc.printf;
+const printf = NativeModule.load("msvcrt.dll").getProcAddress("printf");
 
 // return value
 // int func_return_1()

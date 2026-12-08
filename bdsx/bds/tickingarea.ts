@@ -46,8 +46,6 @@ ITickingArea.prototype.getView = procHacker.jsv("??_7TickingArea@@6B@", "?getVie
     this: ITickingArea,
 });
 
-TickingAreaList.prototype.getAreas = procHacker.js(
-    "?getAreas@TickingAreaListBase@@QEBAAEBV?$vector@V?$shared_ptr@VITickingArea@@@std@@V?$allocator@V?$shared_ptr@VITickingArea@@@std@@@2@@std@@XZ",
-    CxxVector.make(CxxSharedPtr.make(ITickingArea)),
-    { this: TickingAreaList },
-);
+TickingAreaList.prototype.getAreas = function () {
+    return this.addAs(CxxVector.make(CxxSharedPtr.make(ITickingArea)), 0x08);
+};

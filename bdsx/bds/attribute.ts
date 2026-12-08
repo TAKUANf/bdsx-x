@@ -5,8 +5,7 @@ import { float32_t, uint32_t } from "../nativetype";
 
 // public: static class Attribute const
 export enum AttributeId {
-    /** @deprecated deleted */
-    ZombieSpawnReinforcementsChange = -1,
+    ZombieSpawnReinforcementsChange = 1,
     PlayerHunger = 2,
     PlayerSaturation = 3,
     PlayerExhaustion = 4,

@@ -16,9 +16,14 @@ const ENTRY_INT_COUNT = ENTRY_SIZE >> 2;
 const READ_AT_ONCE = 85;
 const buffer = new Uint32Array(READ_AT_ONCE * ENTRY_INT_COUNT);
 
-fs.readSync(fd, buffer, 0, 4, HASHMAP_CAP_OFFSET);
-const hashmapCapacity = buffer[0];
+const header = Buffer.alloc(TABLE_OFFSET);
+const headerBytes = fs.readSync(fd, header, 0, TABLE_OFFSET, 0);
+const hashmapCapacity = header.readUInt32LE(HASHMAP_CAP_OFFSET);
 const namesOffset = TABLE_OFFSET + ENTRY_SIZE * hashmapCapacity;
+if (headerBytes !== TABLE_OFFSET || header.readUInt32LE(0) !== 1 || hashmapCapacity === 0 || namesOffset >= fs.fstatSync(fd).size) {
+    fs.closeSync(fd);
+    throw Error("Invalid pdbcache.bin header");
+}
 
 interface Entry {
     hash: number;
@@ -34,22 +39,12 @@ function nameEquals(nameOffset: number, keyUtf8: Buffer): boolean {
     return true;
 }
 function* readFrom(startIndex: number): IterableIterator<Entry> {
-    let readCount: number;
     let index = startIndex;
-    let readTo = hashmapCapacity;
-
-    for (;;) {
-        const readFrom = index;
-        const countToEnd = readTo - index;
-        if (READ_AT_ONCE < countToEnd) {
-            readCount = READ_AT_ONCE;
-            index += readCount;
-        } else {
-            readCount = countToEnd;
-            index = 0;
-            readTo = startIndex;
-        }
-        fs.readSync(fd, buffer, 0, readCount * ENTRY_SIZE, readFrom * ENTRY_SIZE + TABLE_OFFSET);
+    let remaining = hashmapCapacity;
+    while (remaining > 0) {
+        const readCount = Math.min(remaining, hashmapCapacity - index, READ_AT_ONCE);
+        const bytes = readCount * ENTRY_SIZE;
+        if (fs.readSync(fd, buffer, 0, bytes, index * ENTRY_SIZE + TABLE_OFFSET) !== bytes) throw Error("Truncated pdbcache.bin table");
 
         const intCount = readCount * 3;
         for (let offset = 0; offset < intCount; ) {
@@ -60,7 +55,8 @@ function* readFrom(startIndex: number): IterableIterator<Entry> {
             if (nameOffset === 0) return;
             yield { hash, nameOffset, rva };
         }
-        if (index === startIndex) break;
+        remaining -= readCount;
+        index = (index + readCount) % hashmapCapacity;
     }
 }
 

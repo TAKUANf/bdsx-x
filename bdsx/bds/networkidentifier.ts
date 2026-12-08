@@ -65,9 +65,9 @@ class ServerNetworkHandler$Client extends AbstractClass {}
 export class ServerNetworkHandler extends AbstractClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
-    @nativeField(CxxString, 0x2c8) // serverName, accessed in ServerNetworkHandler::allowIncomingConnections
+    @nativeField(CxxString, 0x3a8) // ServerNetworkHandler::mServerName at +0x3a8 in 1.26 (verified in allowIncomingConnections 0xb77880)
     readonly motd: CxxString;
-    @nativeField(int32_t, 0x320) // accessed in ServerNetworkHandler::setMaxNumPlayers
+    @nativeField(int32_t, 0x3c8) // ServerNetworkHandler::mMaxNumPlayers at +0x3c8 in 1.26
     readonly maxPlayers: int32_t;
 
     disconnectClient(client: NetworkIdentifier, message: string = "disconnectionScreen.disconnected", skipMessage: boolean = false): void {
@@ -103,6 +103,10 @@ export class ServerNetworkHandler extends AbstractClass {
     _getServerPlayer(client: NetworkIdentifier, clientSubId: number): ServerPlayer | null {
         abstract();
     }
+    /**
+     * The connection request of a logged-in client.
+     * It is null for a simulated player and for a connection the server has not accepted.
+     */
     fetchConnectionRequest(target: NetworkIdentifier): ConnectionRequest {
         abstract();
     }
@@ -114,13 +118,13 @@ export namespace ServerNetworkHandler {
 
 const identifiers = new HashSet<NetworkIdentifier>();
 
-@nativeClass()
+@nativeClass(0xb0)
 export class NetworkIdentifier extends NativeStruct implements Hashable {
     @nativeField(bin64_t)
     unknown: bin64_t;
-    @nativeField(RakNet.AddressOrGUID)
+    @nativeField(RakNet.AddressOrGUID, 0x18)
     address: RakNet.AddressOrGUID;
-    @nativeField(int32_t, { ghost: true, offset: 0x98 })
+    @nativeField(int32_t, { ghost: true, offset: 0xa8 })
     type: int32_t;
 
     assignTo(target: VoidPointer): void {
@@ -168,9 +172,9 @@ NetworkIdentifier.setResolver(ptr => {
 export let networkSystem: NetworkSystem;
 
 procHacker.hookingRawWithCallOriginal(
-    "?onConnectionClosed@NetworkSystem@@EEAAXAEBVNetworkIdentifier@@W4DisconnectFailReason@Connection@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z",
+    "?onConnectionClosed@NetworkSystem@@EEAAXAEBVNetworkIdentifier@@W4DisconnectFailReason@Connection@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@2_NAEBVValue@Json@@@Z",
     makefunc.np(
-        (handler, ni, reason, msg, b) => {
+        (handler, ni) => {
             try {
                 events.networkDisconnected.fire(ni);
             } catch (err) {
@@ -186,9 +190,6 @@ procHacker.hookingRawWithCallOriginal(
         { name: "hook of NetworkIdentifier dtor" },
         NetworkSystem,
         NetworkIdentifier,
-        int32_t,
-        CxxStringWrapper,
-        bool_t,
     ),
     [Register.rcx, Register.rdx, Register.r8, Register.r9],
     [],

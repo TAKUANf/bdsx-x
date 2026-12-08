@@ -36,10 +36,9 @@ import { CompoundTag, NBT } from "./nbt";
 import type { NetworkIdentifier } from "./networkidentifier";
 import { Packet } from "./packet";
 import type { Player, ServerPlayer, SimulatedPlayer } from "./player";
-import { proc } from "./symbols";
 
 export const ActorUniqueID = bin64_t.extends({
-    INVALID_ID: proc["?INVALID_ID@ActorUniqueID@@2U1@B"].getBin64(),
+    INVALID_ID: bin.make64(0xffffffff, 0xffffffff),
 });
 export type ActorUniqueID = bin64_t;
 
@@ -245,7 +244,7 @@ export class ActorDefinitionIdentifier extends NativeClass {
     }
 }
 
-@nativeClass(0x10)
+@nativeClass(0x30)
 export class ActorDamageSource extends NativeClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
@@ -290,7 +289,7 @@ export class ActorDamageSource extends NativeClass {
     }
 }
 
-@nativeClass(0x30)
+@nativeClass(0x48)
 export class ActorDamageByBlockSource extends ActorDamageSource {
     /**
      * At least Magma, Stalactite, and Stalagmite are verified that used in BDS
@@ -305,7 +304,7 @@ export class ActorDamageByBlockSource extends ActorDamageSource {
     block: Block;
 }
 
-@nativeClass(0x50)
+@nativeClass(0x70)
 export class ActorDamageByActorSource extends ActorDamageSource {
     static constructWith(damagingEntity: Actor, cause?: ActorDamageCause): ActorDamageByActorSource;
     static constructWith(this: never, cause: ActorDamageCause): ActorDamageSource;
@@ -314,7 +313,7 @@ export class ActorDamageByActorSource extends ActorDamageSource {
     }
 }
 
-@nativeClass(0x80)
+@nativeClass(0xa8)
 export class ActorDamageByChildActorSource extends ActorDamageByActorSource {
     static constructWith(childEntity: Actor, damagingEntity: Actor, cause?: ActorDamageCause): ActorDamageByChildActorSource;
     static constructWith(this: never, cause: ActorDamageCause): ActorDamageSource;
@@ -329,7 +328,7 @@ export class ActorDamageByChildActorSource extends ActorDamageByActorSource {
 
     getChildEntityUniqueId(): ActorUniqueID {
         // not official name, there is not a method for child entity in BDS
-        return this.getBin64(0x58); // accessed in ActorDamageByChildActorSource::ActorDamageByChildActorSource
+        return this.getBin64(0x78); // mDamagingActorId at +0x78 in 1.26
     }
 }
 
@@ -697,6 +696,9 @@ export class Actor extends AbstractClass {
      * Returns the Dimension instance of the entity currently in
      */
     getDimension(): Dimension {
+        abstract();
+    }
+    hasDimension(): boolean {
         abstract();
     }
     /**
@@ -1648,6 +1650,28 @@ export class DistanceSortedActor extends NativeStruct {
     distanceSq: float32_t;
 }
 
+@nativeClass(0x1c)
+export class KnockbackParameters extends NativeStruct {
+    @nativeField(float32_t, 0x00)
+    horizontalPower: number;
+    @nativeField(float32_t, 0x04)
+    verticalPower: number;
+    @nativeField(float32_t, 0x08)
+    heightCap: number;
+    @nativeField(float32_t, 0x0c)
+    slowdownScale: number;
+
+    static fromPowers(horizontalPower: number, verticalPower: number, heightCap: number): KnockbackParameters {
+        const params = new KnockbackParameters(true);
+        params.fill(0, 0x1c);
+        params.horizontalPower = horizontalPower;
+        params.verticalPower = verticalPower;
+        params.heightCap = heightCap;
+        params.slowdownScale = 0.5;
+        return params;
+    }
+}
+
 export class Mob extends Actor {
     /**
      * @returns the entity's armor value (as an integer)
@@ -1658,7 +1682,7 @@ export class Mob extends Actor {
     /**
      * Applies knockback to the mob
      */
-    knockback(source: Actor | null, damage: int32_t, xd: float32_t, zd: float32_t, power: float32_t, height: float32_t, heightCap: float32_t): void {
+    knockback(source: Actor | null, damage: float32_t, xd: float32_t, zd: float32_t, power: float32_t, height: float32_t, heightCap: float32_t): void {
         abstract();
     }
     getSpeed(): number {

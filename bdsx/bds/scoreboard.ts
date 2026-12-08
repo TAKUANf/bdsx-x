@@ -6,7 +6,6 @@ import { AbstractClass, NativeClass, nativeClass, nativeField } from "../nativec
 import { CxxString, bin64_t, bool_t, int32_t, int64_as_float_t, uint32_t, uint8_t } from "../nativetype";
 import { Actor, ActorUniqueID } from "./actor";
 import type { Player } from "./player";
-import { proc } from "./symbols";
 
 export class Scoreboard extends AbstractClass {
     /**
@@ -74,9 +73,11 @@ export class Scoreboard extends AbstractClass {
 
     getScoreboardIdentityRefs(): ScoreboardIdentityRef[] {
         const arr = this._getScoreboardIdentityRefs(CxxVector$ScoreboardIdentityRef.construct());
-        const retval = arr.toArray();
-        arr.destruct();
-        return retval;
+        try {
+            return Array.from(arr, ref => ScoreboardIdentityRef.construct(ref));
+        } finally {
+            arr.destruct();
+        }
     }
 
     protected _getTrackedIds(retstr: CxxVector<ScoreboardId>): CxxVector<ScoreboardId> {
@@ -85,9 +86,11 @@ export class Scoreboard extends AbstractClass {
 
     getTrackedIds(): ScoreboardId[] {
         const arr = this._getTrackedIds(CxxVector$ScoreboardId.construct());
-        const retval = arr.toArray();
-        arr.destruct();
-        return retval;
+        try {
+            return Array.from(arr, id => ScoreboardId.construct(id));
+        } finally {
+            arr.destruct();
+        }
     }
 
     removeObjective(objective: Objective): boolean {
@@ -164,11 +167,11 @@ export class Objective extends AbstractClass {
     }
 
     getName(): string {
-        abstract();
+        return this.name;
     }
 
     getDisplayName(): string {
-        abstract();
+        return this.displayName;
     }
 }
 
@@ -180,25 +183,39 @@ export class DisplayObjective extends AbstractClass {
     order: ObjectiveSortOrder;
 }
 
+@nativeClass(0x50)
 export class IdentityDefinition extends AbstractClass {
+    @nativeField(bin64_t, 0x00)
+    rawScoreboardId: bin64_t;
+    @nativeField(bool_t, 0x10)
+    isHiddenFakePlayer: bool_t;
+    @nativeField(ActorUniqueID, 0x18)
+    playerId: ActorUniqueID;
+    @nativeField(ActorUniqueID, 0x20)
+    entityId: ActorUniqueID;
+    @nativeField(CxxString, 0x28)
+    playerName: CxxString;
+    @nativeField(uint8_t, 0x48)
+    identityType: IdentityDefinition.Type;
+
     getEntityId(): ActorUniqueID {
-        abstract();
+        return this.entityId;
     }
 
     getPlayerId(): ActorUniqueID {
-        abstract();
+        return this.playerId;
     }
 
     getFakePlayerName(): string {
-        abstract();
+        return this.playerName;
     }
 
     getIdentityType(): IdentityDefinition.Type {
-        abstract();
+        return this.identityType;
     }
 
     isPlayerType(): boolean {
-        abstract();
+        return this.identityType === IdentityDefinition.Type.Player;
     }
 
     getName(): string | null {
@@ -233,24 +250,33 @@ export namespace IdentityDefinition {
         Entity,
         FakePlayer,
     }
-    export const Invalid = proc["?Invalid@IdentityDefinition@@2V1@B"].as(IdentityDefinition);
+    export const Invalid = new IdentityDefinition(true);
+    Invalid.rawScoreboardId = bin.make64(0xffffffff, 0xffffffff);
+    Invalid.identityType = Type.Invalid;
 }
 
 @nativeClass()
 export class ScoreboardId extends NativeClass {
-    static readonly INVALID = proc["?INVALID@ScoreboardId@@2U1@A"].as(ScoreboardId);
+    static readonly INVALID: ScoreboardId;
 
     @nativeField(bin64_t)
     id: bin64_t;
-    @nativeField(int64_as_float_t, 0)
+    @nativeField(int64_as_float_t, { offset: 0, ghost: true })
     idAsNumber: int64_as_float_t;
     @nativeField(IdentityDefinition.ref())
-    identityDef: IdentityDefinition;
+    identityDef: IdentityDefinition | null;
+
+    getIdentityDef(): IdentityDefinition {
+        return this.identityDef ?? IdentityDefinition.Invalid;
+    }
 
     isValid(): boolean {
-        abstract();
+        return this.id !== bin64_t.minus_one;
     }
 }
+(ScoreboardId as any).INVALID = new ScoreboardId(true);
+ScoreboardId.INVALID.id = bin.make64(0xffffffff, 0xffffffff);
+ScoreboardId.INVALID.identityDef = IdentityDefinition.Invalid;
 const CxxVector$ScoreboardId = CxxVector.make(ScoreboardId);
 
 @nativeClass()
@@ -270,7 +296,8 @@ export class ScoreboardIdentityRef extends NativeClass {
     @nativeField(ScoreboardId)
     scoreboardId: ScoreboardId;
 
-    protected _modifyScoreInObjective(result: StaticPointer, objective: Objective, score: number, action: PlayerScoreSetFunction): boolean {
+    /** @returns ScoreboardOperationResult, 0 on success; `result` receives the new score */
+    protected _modifyScoreInObjective(result: StaticPointer, objective: Objective, score: number, action: PlayerScoreSetFunction): number {
         abstract();
     }
 
@@ -281,30 +308,30 @@ export class ScoreboardIdentityRef extends NativeClass {
     }
 
     getIdentityType(): IdentityDefinition.Type {
-        abstract();
+        return this.scoreboardId.getIdentityDef().getIdentityType();
     }
 
     /**
      * Returns INVALID id for players
      */
     getEntityId(): ActorUniqueID {
-        abstract();
+        return this.scoreboardId.getIdentityDef().getEntityId();
     }
 
     getPlayerId(): ActorUniqueID {
-        abstract();
+        return this.scoreboardId.getIdentityDef().getPlayerId();
     }
 
     getFakePlayerName(): string {
-        return this.scoreboardId.identityDef.getFakePlayerName();
+        return this.scoreboardId.getIdentityDef().getFakePlayerName();
     }
 
     getScoreboardId(): ScoreboardId {
-        abstract();
+        return this.scoreboardId;
     }
 
     isPlayerType(): bool_t {
-        abstract();
+        return this.scoreboardId.getIdentityDef().isPlayerType();
     }
 }
 const CxxVector$ScoreboardIdentityRef = CxxVector.make(ScoreboardIdentityRef);

@@ -2,7 +2,8 @@ import { BlockPos, Vec3 } from "../bds/blockpos";
 import { capi } from "../capi";
 import { CommandResult } from "../commandresult";
 import { abstract } from "../common";
-import { VoidPointer } from "../core";
+import { StaticPointer, VoidPointer } from "../core";
+import { makefunc } from "../makefunc";
 import { mce } from "../mce";
 import { AbstractClass, nativeClass, nativeField, vectorDeletingDestructor } from "../nativeclass";
 import { CxxString, NativeType, int32_t, uint8_t, void_t } from "../nativetype";
@@ -52,7 +53,7 @@ export class CommandOrigin extends AbstractClass {
     }
 
     isServerCommandOrigin(): boolean {
-        return this.vftable.equalsptr(ServerCommandOrigin_vftable);
+        return this.vftable.equalsptr(proc["??_7ServerCommandOrigin@@6B@"]);
     }
     /**
      * @deprecated bedrock scripting API is removed.
@@ -140,12 +141,23 @@ export class ActorCommandOrigin extends CommandOrigin {
     }
     static allocateWith(actor: Actor): ActorCommandOrigin {
         const origin = capi.malloc(ActorCommandOrigin[NativeType.size]).as(ActorCommandOrigin);
-        ActorCommandOrigin$ActorCommandOrigin(origin, actor);
-        return origin;
+        try {
+            ActorCommandOrigin$ActorCommandOrigin(origin, actor);
+            return origin;
+        } catch (err) {
+            capi.free(origin);
+            throw err;
+        }
     }
 }
 
-const ActorCommandOrigin$ActorCommandOrigin = procHacker.js("??0ActorCommandOrigin@@QEAA@AEAVActor@@@Z", void_t, null, ActorCommandOrigin, Actor);
+function ActorCommandOrigin$ActorCommandOrigin(origin: ActorCommandOrigin, actor: Actor): void {
+    const ptr = origin as any as StaticPointer;
+    origin.vftable = proc["??_7ActorCommandOrigin@@6B@"];
+    origin.uuid = mce.UUID.generate();
+    ptr.setBin(actor.getUniqueIdBin(), 0x18);
+    ptr.setPointer(actor.getLevel(), 0x20);
+}
 
 @nativeClass(0x50)
 export class VirtualCommandOrigin extends CommandOrigin {
@@ -172,22 +184,27 @@ export class ServerCommandOrigin extends CommandOrigin {
     }
     static allocateWith(requestId: string, level: ServerLevel, permissionLevel: CommandPermissionLevel, dimension: Dimension | null): ServerCommandOrigin {
         const ptr = capi.malloc(ServerCommandOrigin[NativeType.size]).as(ServerCommandOrigin);
-        ServerCommandOrigin$ServerCommandOrigin(ptr, requestId, level, permissionLevel, dimension?.getDimensionId() ?? DimensionId.Overworld);
-        return ptr;
+        try {
+            ServerCommandOrigin$ServerCommandOrigin(ptr, requestId, level, permissionLevel, dimension?.getDimensionId() ?? DimensionId.Overworld);
+            return ptr;
+        } catch (err) {
+            capi.free(ptr);
+            throw err;
+        }
     }
 }
 
 const ServerCommandOrigin$ServerCommandOrigin = procHacker.js(
-    "??0ServerCommandOrigin@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAVServerLevel@@W4CommandPermissionLevel@@V?$AutomaticID@VDimension@@H@@@Z",
+    // Build-specific manifest alias. The fifth argument is the four-byte DimensionType value.
+    "ServerCommandOrigin::ServerCommandOrigin (DimensionType)",
     void_t,
     null,
     ServerCommandOrigin,
     CxxString,
     ServerLevel,
-    int32_t,
+    uint8_t,
     int32_t,
 );
-const ServerCommandOrigin_vftable = proc["??_7ServerCommandOrigin@@6B@"];
 
 CommandOrigin.prototype[NativeType.dtor] = vectorDeletingDestructor;
 
@@ -207,14 +224,13 @@ CommandOrigin.prototype.getName = procHacker.jsv(
     { this: CommandOrigin, structureReturn: true },
 );
 
-// BlockPos CommandOrigin::getBlockPosition();
-CommandOrigin.prototype.getBlockPosition = procHacker.jsv("??_7ServerCommandOrigin@@6B@", "?getBlockPosition@ServerCommandOrigin@@UEBA?AVBlockPos@@XZ", BlockPos, {
+// ServerCommandOrigin shares its zero-vector implementation between these two slots.
+CommandOrigin.prototype.getBlockPosition = makefunc.js([3 * 8], BlockPos, {
     this: CommandOrigin,
     structureReturn: true,
 });
 
-// Vec3 CommandOrigin::getWorldPosition();
-CommandOrigin.prototype.getWorldPosition = procHacker.jsv("??_7ServerCommandOrigin@@6B@", "?getWorldPosition@ServerCommandOrigin@@UEBA?AVVec3@@XZ", Vec3, {
+CommandOrigin.prototype.getWorldPosition = makefunc.js([4 * 8], Vec3, {
     this: CommandOrigin,
     structureReturn: true,
 });
@@ -231,8 +247,8 @@ CommandOrigin.prototype.getDimension = procHacker.jsv("??_7ServerCommandOrigin@@
     this: CommandOrigin,
 });
 
-// Actor* CommandOrigin::getEntity();
-CommandOrigin.prototype.getEntity = procHacker.jsv("??_7ServerCommandOrigin@@6B@", "?getEntity@ServerCommandOrigin@@UEBAPEAVActor@@XZ", Actor, {
+// ServerCommandOrigin also shares its null-returning function with later slots.
+CommandOrigin.prototype.getEntity = makefunc.js([8 * 8], Actor, {
     this: CommandOrigin,
 });
 

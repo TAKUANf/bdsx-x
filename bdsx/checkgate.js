@@ -30,6 +30,8 @@ function checkJsCache(modulepath) {
 // delete pre-generated JS
 checkJsCache('./installer/installer');
 checkJsCache('./installer/installerapi');
+checkJsCache('./installer/generatecache');
+checkJsCache('./installer/packsymbols');
 checkJsCache('./fsutil');
 checkJsCache('./pluginmgr/index');
 checkJsCache('./pluginmgr/new');
@@ -38,4 +40,9 @@ checkJsCache('./checksymbols');
 checkJsCache('./serverproperties');
 
 const importTarget = process.argv.splice(2, 1)[0];
+if (importTarget === './checksymbols') {
+    checkJsCache('./checksymbols/source');
+    checkJsCache('./checksymbols/commands');
+    checkJsCache('./checksymbols/cache');
+}
 require(importTarget);

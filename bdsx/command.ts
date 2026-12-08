@@ -33,6 +33,7 @@ import { CxxSharedPtr } from "./sharedpointer";
 let executeCommandOriginal: (cmd: MinecraftCommands, res: MCRESULT, ctxptr: CommandContext, b: bool_t) => MCRESULT;
 function executeCommand(cmd: MinecraftCommands, res: MCRESULT, ctx: CommandContext, b: bool_t): MCRESULT {
     try {
+        if (events.command.isEmpty()) return executeCommandOriginal(cmd, res, ctx, b);
         const name = ctx.origin.getName();
         const resv = events.command.fire(ctx.command, name, ctx);
         switch (typeof resv) {

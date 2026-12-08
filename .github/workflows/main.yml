@@ -17,7 +17,7 @@ jobs:
             BDSX_SKIP_GIT_CHECK: yes
 
         steps:
-            - uses: actions/checkout@v2
+            - uses: actions/checkout@v4
 
             - name: NPM Install
               run: npm i
@@ -25,7 +25,7 @@ jobs:
             - name: TypeScript Check
               run: |
                   npm list --depth=0 typescript
-                  tsc --noEmit
+                  npx tsc --noEmit
 
             - name: ESLint
               run: |

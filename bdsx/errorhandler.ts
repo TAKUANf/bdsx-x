@@ -1,6 +1,6 @@
 import * as path from "path";
 import { asm } from "./assembler";
-import { cgate, ipfilter, jshook, runtimeError, VoidPointer } from "./core";
+import { AllocatedPointer, cgate, chakraUtil, ipfilter, jshook, runtimeError, VoidPointer } from "./core";
 import { dllraw } from "./dllraw";
 import { events } from "./event";
 import { makefunc } from "./makefunc";
@@ -104,6 +104,22 @@ export function installErrorHandler(): void {
             return filepath;
         }
 
+        let thrown: unknown;
+        let hasThrown = false;
+        if (err.code === (0xe0000000 | JsErrorCode.JsErrorScriptException | 0) || err.code === (0xe0000000 | JsErrorCode.JsErrorScriptException) >>> 0) {
+            // A callback that native code called has thrown, and nothing can catch it there.
+            // The report below is about the place of the call. The engine still holds what was thrown.
+            try {
+                const out = new AllocatedPointer(8);
+                out.setPointer(null, 0);
+                if (makefunc.js(chakraUtil.JsGetAndClearException, int32_t, null, VoidPointer)(out) === 0) {
+                    thrown = (out as any).getJsValueRef(0);
+                    hasThrown = true;
+                }
+            } catch (_) {
+                // the report goes on without it
+            }
+        }
         if (err.code && err.nativeStack && err.exceptionInfos) {
             const lastSender = ipfilter.getLastSender();
             console.error("[ Native Crash ]");
@@ -203,5 +219,10 @@ export function installErrorHandler(): void {
             if (err instanceof Error && !err.stack) throw err;
         } catch (err) {}
         console.error(err.stack || err.message || err);
+        if (hasThrown) {
+            console.error("[ Thrown in the callback ]");
+            if (thrown instanceof Error) remapError(thrown);
+            console.error((thrown instanceof Error && (thrown.stack || thrown.message)) || thrown);
+        }
     });
 }

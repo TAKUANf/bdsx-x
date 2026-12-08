@@ -69,10 +69,9 @@ export class Event<T extends (...args: any[]) => Event.ReturnType> {
     once(listener: T): void {
         const that = this;
         function callback(...args: any[]): any {
-            that.remove(callback as ReturnPromise<T>);
-            return listener(...args);
+            if (that.remove(callback as ReturnPromise<T>)) return listener(...args);
         }
-        this.listeners.push(callback as ReturnPromise<T>);
+        this.on(callback as ReturnPromise<T>);
     }
 
     promise(): Promise<FirstParameter<T>> {
@@ -80,11 +79,12 @@ export class Event<T extends (...args: any[]) => Event.ReturnType> {
     }
 
     onFirst(listener: ReturnPromise<T>): void {
-        this.listeners.unshift(listener);
+        if (this.isEmpty()) this.on(listener);
+        else this.listeners.unshift(listener);
     }
 
     onLast(listener: ReturnPromise<T>): void {
-        this.listeners.push(listener);
+        this.on(listener);
     }
 
     onBefore(listener: ReturnPromise<T>, needle: ReturnPromise<T>): void {
@@ -172,14 +172,16 @@ export class Event<T extends (...args: any[]) => Event.ReturnType> {
     }
 
     allListeners(): IterableIterator<ReturnPromise<T>> {
-        return this.listeners.values();
+        return this.listeners.slice().values();
     }
 
     /**
      * remove all listeners
      */
     clear(): void {
+        if (this.isEmpty()) return;
         this.listeners.length = 0;
+        if (this.uninstaller !== null) this.uninstaller();
     }
 
     public static errorHandler = new Event<(error: any) => void | CANCEL>();
@@ -207,5 +209,10 @@ export class EventEx<T extends (...args: any[]) => Event.ReturnType> extends Eve
         if (!super.remove(listener)) return false;
         if (this.isEmpty()) this.onCleared();
         return true;
+    }
+    clear(): void {
+        if (this.isEmpty()) return;
+        super.clear();
+        if (this.isEmpty()) this.onCleared();
     }
 }

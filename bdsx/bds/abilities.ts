@@ -2,31 +2,31 @@ import { abstract } from "../common";
 import { CxxPair } from "../cxxpair";
 import { makefunc } from "../makefunc";
 import { AbstractClass, nativeClass, NativeClass, nativeField, NativeStruct } from "../nativeclass";
-import { bool_t, float32_t } from "../nativetype";
+import { bool_t, float32_t, uint8_t } from "../nativetype";
 import type { CommandPermissionLevel } from "./command";
 import type { PlayerPermission } from "./player";
-import { proc } from "./symbols";
 
-@nativeClass(0x140)
+@nativeClass(0xf0)
 export class Abilities extends AbstractClass {
     getAbility(abilityIndex: AbilitiesIndex): Ability {
-        if (abilityIndex >= AbilitiesIndex.AbilityCount) {
+        if (!Number.isInteger(abilityIndex) || abilityIndex < 0 || abilityIndex >= AbilitiesIndex.AbilityCount) {
             return Ability.INVALID_ABILITY;
         }
         return this.addAs(Ability, abilityIndex * Ability[makefunc.size]);
     }
     setAbility(abilityIndex: AbilitiesIndex, value: boolean | number): void {
-        abstract();
+        const ability = this.getAbility(abilityIndex);
+        if (ability !== Ability.INVALID_ABILITY) ability.setValue(value);
     }
     isFlying(): boolean {
-        abstract();
+        return this.getBool(AbilitiesIndex.Flying);
     }
 
     getFloat(abilityIndex: AbilitiesIndex): number {
-        abstract();
+        return this.getAbility(abilityIndex).getFloat();
     }
     getBool(abilityIndex: AbilitiesIndex): boolean {
-        abstract();
+        return this.getAbility(abilityIndex).getBool();
     }
     static getAbilityName(abilityIndex: AbilitiesIndex): string {
         abstract();
@@ -36,34 +36,53 @@ export class Abilities extends AbstractClass {
     }
 }
 
-export enum AbilitiesLayer {}
-// TODO: fill
+export enum AbilitiesLayer {
+    CustomCache,
+    Base,
+    Spectator,
+    Commands,
+    Editor,
+    LoadingScreen,
+    Count,
+}
 
 @nativeClass(null)
 export class LayeredAbilities extends AbstractClass {
+    private static isLayer(value: number): value is AbilitiesLayer {
+        return Number.isInteger(value) && value >= 0 && value < AbilitiesLayer.Count;
+    }
+    private static isIndex(value: number): value is AbilitiesIndex {
+        return Number.isInteger(value) && value >= 0 && value < AbilitiesIndex.AbilityCount;
+    }
+
     getLayer(layer: AbilitiesLayer): Abilities {
+        if (!LayeredAbilities.isLayer(layer)) throw RangeError(`Invalid abilities layer: ${layer}`);
+        // The six Abilities instances follow the 24-byte PermissionsHandler.
+        return this.addAs(Abilities, 0x18 + layer * Abilities[makefunc.size]);
+    }
+    protected _getEffectiveAbility(abilityIndex: AbilitiesIndex): Ability {
         abstract();
     }
-    protected _setAbility(abilityIndex: AbilitiesIndex, value: boolean): void {
+    protected _setAbility(abilityIndex: AbilitiesIndex, value: boolean | number): void {
         abstract();
     }
     /**
      * Returns the command permission level of the ability owner
      */
     getCommandPermissions(): CommandPermissionLevel {
-        abstract();
+        return this.getUint8(0);
     }
     /**
      * Returns the player permission level of the ability owner
      */
     getPlayerPermissions(): PlayerPermission {
-        abstract();
+        return this.getInt8(1);
     }
     /**
      * Changes the command permission level of the ability owner
      */
     setCommandPermissions(commandPermissionLevel: CommandPermissionLevel): void {
-        abstract();
+        this.setUint8(commandPermissionLevel, 0);
     }
     /**
      * Changes the player permission level of the ability owner
@@ -76,54 +95,59 @@ export class LayeredAbilities extends AbstractClass {
      * @deprecated use getCommandPermissions, use the native function name
      */
     getCommandPermissionLevel(): CommandPermissionLevel {
-        abstract();
+        return this.getCommandPermissions();
     }
     /**
      * Returns the player permission level of the ability owner
      * @deprecated use getPlayerPermissions, use the native function name
      */
     getPlayerPermissionLevel(): PlayerPermission {
-        abstract();
+        return this.getPlayerPermissions();
     }
     /**
      * Changes the command permission level of the ability owner
      * @deprecated use setCommandPermissions, use the native function name
      */
     setCommandPermissionLevel(commandPermissionLevel: CommandPermissionLevel): void {
-        abstract();
+        this.setCommandPermissions(commandPermissionLevel);
     }
     /**
      * Changes the player permission level of the ability owner
      * @deprecated use setPlayerPermissions, use the native function name
      */
     setPlayerPermissionLevel(playerPermissionLevel: PlayerPermission): void {
-        abstract();
+        this.setPlayerPermissions(playerPermissionLevel);
     }
     getAbility(abilityIndex: AbilitiesIndex): Ability;
     getAbility(abilityLayer: AbilitiesLayer, abilityIndex: AbilitiesIndex): Ability;
-    getAbility(abilityLayer: AbilitiesLayer | AbilitiesIndex, abilityIndex?: AbilitiesIndex): Ability {
-        abstract();
+    getAbility(layerOrIndex: AbilitiesLayer | AbilitiesIndex, abilityIndex?: AbilitiesIndex): Ability {
+        if (abilityIndex === undefined) {
+            return LayeredAbilities.isIndex(layerOrIndex) ? this._getEffectiveAbility(layerOrIndex) : Ability.INVALID_ABILITY;
+        }
+        if (!LayeredAbilities.isLayer(layerOrIndex) || !LayeredAbilities.isIndex(abilityIndex)) return Ability.INVALID_ABILITY;
+        return this.getLayer(layerOrIndex).getAbility(abilityIndex);
     }
 
     setAbility(abilityIndex: AbilitiesIndex, value: boolean | number): void {
-        abstract();
+        if (LayeredAbilities.isIndex(abilityIndex)) this._setAbility(abilityIndex, value);
     }
 
     isFlying(): boolean {
-        abstract();
+        return this.getBool(AbilitiesIndex.Flying);
     }
     getFloat(abilityIndex: AbilitiesIndex): number {
-        return this._getFloatWithLayer(abilityIndex).first;
+        return this.getAbility(abilityIndex).getFloat();
     }
     protected _getFloatWithLayer(index: AbilitiesIndex): CxxPair<float32_t, AbilitiesLayer> {
         abstract();
     }
     getBool(abilityIndex: AbilitiesIndex): boolean {
-        abstract();
+        return this.getAbility(abilityIndex).getBool();
     }
 }
 
 export enum AbilitiesIndex {
+    Invalid = -1,
     Build,
     Mine,
     DoorsAndSwitches,
@@ -145,8 +169,9 @@ export enum AbilitiesIndex {
     Muted,
     WorldBuilder,
     NoClip,
-    // unknown,
-    AbilityCount = 19,
+    PrivilegedBuilder,
+    VerticalFlySpeed,
+    AbilityCount = 20,
 }
 
 export class Ability extends NativeClass {
@@ -155,17 +180,18 @@ export class Ability extends NativeClass {
     options: Ability.Options;
 
     getBool(): boolean {
-        abstract();
+        return this.type === Ability.Type.Bool && this.value.boolVal;
     }
     getFloat(): number {
-        abstract();
+        return this.type === Ability.Type.Float ? this.value.floatVal : 0;
     }
     setBool(value: boolean): void {
-        abstract();
+        this.type = Ability.Type.Bool;
+        this.value.boolVal = value;
     }
     setFloat(value: number): void {
         this.type = Ability.Type.Float;
-        this.setFloat32(value, 0x04);
+        this.value.floatVal = value;
     }
 
     getValue(): boolean | number | undefined {
@@ -191,7 +217,7 @@ export class Ability extends NativeClass {
         }
     }
 
-    static readonly INVALID_ABILITY = proc["?INVALID_ABILITY@Abilities@@2VAbility@@A"].as(Ability);
+    static readonly INVALID_ABILITY: Ability;
 }
 
 export namespace Ability {
@@ -230,3 +256,14 @@ export namespace Ability {
         floatVal: float32_t;
     }
 }
+
+Ability.define(
+    {
+        type: [uint8_t, 0x00],
+        value: [Ability.Value, 0x04],
+        options: [uint8_t, 0x08],
+    },
+    0x0c,
+);
+(Ability as any).INVALID_ABILITY = new Ability(true);
+Ability.INVALID_ABILITY.type = Ability.Type.Invalid;

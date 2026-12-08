@@ -20,7 +20,7 @@ import { CANCEL, Encoding } from "./common";
 import { Config } from "./config";
 import { bedrock_server_exe, cgate, ipfilter, MultiThreadQueue, NativePointer, StaticPointer, uv_async, VoidPointer } from "./core";
 import { decay } from "./decay";
-import { dll } from "./dll";
+import { dll, ThreadHandle } from "./dll";
 import { events } from "./event";
 import { GetLine } from "./getline";
 import { makefunc } from "./makefunc";
@@ -64,7 +64,7 @@ class Liner {
 
 let launched = false;
 let closed = false;
-let nonOwnerPointerStructureManager: Bedrock.NonOwnerPointer<StructureManager> | null = null;
+let hasRakPeer = false;
 const loadingIsFired = DeferPromise.make<void>();
 const openIsFired = DeferPromise.make<void>();
 
@@ -132,42 +132,44 @@ function patchForStdio(): void {
         // it's hard to replace with the normal hooking method because of it has the lambda call inside.
         "hook-command-output",
         "?send@CommandOutputSender@@UEAAXAEBVCommandOrigin@@AEBVCommandOutput@@@Z",
-        0xb8,
+        0x19a,
         asmcode.CommandOutputSenderHook,
-        Register.rdx,
+        Register.rax,
         true,
         // prettier-ignore
         [
-            0x41, 0xB9, 0x0C, 0x00, 0x00, 0x00, // mov r9d,C
-            0x45, 0x33, 0xC0,                   // xor r8d,r8d
-            0x41, 0x8D, 0x51, 0xF5,             // lea edx,qword ptr ds:[r9-B]
-            0x33, 0xC9,                         // xor ecx,ecx
-            0xE8, null, null, null, null,       // call <bedrock_server.void __cdecl BedrockLog::log(enum BedrockLog::LogCat
+            0x31, 0xC9,                         // xor ecx, ecx
+            0xBA, 0x01, 0x00, 0x00, 0x00,       // mov edx, 1
+            0x45, 0x31, 0xC0,                   // xor r8d, r8d
+            0x41, 0xB9, 0x0C, 0x00, 0x00, 0x00, // mov r9d, 0xC
+            0xE8, null, null, null, null,       // call BedrockLog::log
         ],
     );
 
-    // hook stdin
+    // hook stdin (inlined ConsoleInputReader::getLine inside DedicatedServer::runDedicatedServerLoop)
+    const runLoopSymbol =
+        "?runDedicatedServerLoop@DedicatedServer@@AEAA?AW4StartResult@1@AEAVFilePathManager@Core@@AEAVPropertiesSettings@@AEAVLevelSettings@@AEAVAllowListFile@@AEAV?$unique_ptr@VPermissionsFile@@U?$default_delete@VPermissionsFile@@@std@@@std@@@Z";
     asmcode.commandQueue = commandQueue;
     asmcode.MultiThreadQueueTryDequeue = MultiThreadQueue.tryDequeue;
+    asmcode.consoleInputDequeuedPoint = proc[runLoopSymbol].add(0xa821);
+    asmcode.consoleInputEmptyPoint = proc[runLoopSymbol].add(0xa9c8);
     procHacker.patching(
         "hook-stdin-command",
-        "?getLine@ConsoleInputReader@@QEAA_NAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-        0,
+        runLoopSymbol,
+        0xa6d9,
         asmcode.ConsoleInputReader_getLine_hook,
         Register.rax,
         false,
         // prettier-ignore
         [
-            0xE9, null, null, null, null,  // jmp SPSCQueue::tryDequeue
-            0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, // int3 ...
+            0x48, 0x8B, 0x85, 0x08, 0x1D, 0x00, 0x00, // mov rax, [rbp+0x1d08]
+            0x48, 0x8B, 0x40, 0x50,                   // mov rax, [rax+0x50]
+            0x48, 0x8B, 0x38,                         // mov rdi, [rax]
         ],
     );
 
-    // remove original stdin thread
-    const justReturn = asm().ret().buffer();
-    procHacker.write("??0ConsoleInputReader@@QEAA@XZ", 0, justReturn);
-    procHacker.write("??1ConsoleInputReader@@QEAA@XZ", 0, justReturn);
-    procHacker.write("?unblockReading@ConsoleInputReader@@QEAAXXZ", 0, justReturn);
+    // remove original stdin thread (disable stdin thread proc)
+    procHacker.write("?consoleInputReaderThread@ConsoleInputReader@@SAIPEAX@Z", 0, asm().xor_r_r(Register.rax, Register.rax).ret().buffer());
 }
 
 @nativeClass()
@@ -176,24 +178,26 @@ class ServerNetworkSystem extends NativeClass {
     networkSystem: nimodule.NetworkSystem;
 }
 
-function _launch(asyncResolve: () => void): void {
-    // check memory corruption for debug core
-    if (cgate.memcheck != null) {
-        const memcheck = setInterval(() => {
-            cgate.memcheck!();
-        }, 500);
-        events.serverClose.on(() => {
-            clearInterval(memcheck);
-        });
-    }
+function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void): void {
+    // Resolve bindings while a startup error can still exit without a live BDS thread or async handle.
+    require("./bds/implements");
+    require("./event_impl");
 
     ipfilter.init(ip => {
         console.error(`[BDSX] traffic exceeded threshold for IP: ${ip}`);
     });
 
-    asmcode.evWaitGameThreadEnd = dll.kernel32.CreateEventW(null, 0, 0, null);
+    let bindingsPublished = false;
+    let stoppingBeforeOpen = false;
+    let networkHandlerReference: Bedrock.NonOwnerPointer<nimodule.ServerNetworkHandler> | null = null;
+    let nonOwnerPointerStructureManager: Bedrock.NonOwnerPointer<StructureManager> | null = null;
 
-    uv_async.open();
+    function failRunningLaunch(err: unknown): void {
+        if (closed || stoppingBeforeOpen) return;
+        stoppingBeforeOpen = true;
+        asyncReject(err);
+        bedrockServer.executeCommandOnConsole("stop");
+    }
 
     // uv async callback, when BDS closed perfectly (end of the main function)
     function finishCallback(): void {
@@ -201,20 +205,17 @@ function _launch(asyncResolve: () => void): void {
 
         uv_async.close();
         threadHandle.close();
+        if (!bindingsPublished) asyncReject(Error("BDS main exited before the server opened"));
         events.serverClose.fire();
         events.serverClose.clear();
         _tickCallback();
     }
 
     // replace unicode encoder
-    // int Core::StringConversions::toWide(char const *, int, wchar_t *, int)
-    const StringConversions$toWide = "?toWide@StringConversions@Core@@SAHPEBDHPEA_WH@Z";
     // int Core::StringConversions::toUtf8(wchar_t const *, int, char *, int)
     const StringConversions$toUtf8 = "?toUtf8@StringConversions@Core@@SAHPEB_WHPEADH@Z";
-    proc[StringConversions$toWide];
     proc[StringConversions$toUtf8];
     if (Config.REPLACE_UNICODE_ENCODER) {
-        procHacker.write(StringConversions$toWide, 0, asm().jmp64(cgate.toWide, Register.rax));
         procHacker.write(StringConversions$toUtf8, 0, asm().jmp64(cgate.toUtf8, Register.rax));
     }
 
@@ -230,6 +231,9 @@ function _launch(asyncResolve: () => void): void {
     }, void_t);
     asmcode.gameThreadFinish = makefunc.np(() => {
         closed = true;
+        networkHandlerReference?.dispose();
+        nonOwnerPointerStructureManager?.dispose();
+        if (!bindingsPublished) return;
         decay(bedrockServer.serverInstance);
         decay(bedrockServer.networkSystem);
         decay(bedrockServer.minecraft);
@@ -240,58 +244,25 @@ function _launch(asyncResolve: () => void): void {
         decay(bedrockServer.commandRegistry);
         decay(bedrockServer.gameRules);
         decay(bedrockServer.connector);
-        decay(bedrockServer.rakPeer);
+        if (hasRakPeer) {
+            decay(bedrockServer.rakPeer);
+        }
         decay(bedrockServer.commandOutputSender);
-        bedrockServer.nonOwnerPointerServerNetworkHandler.dispose();
         decay(bedrockServer.nonOwnerPointerServerNetworkHandler);
-        nonOwnerPointerStructureManager!.dispose();
         decay(bedrockServer.structureManager);
     }, void_t);
-    asmcode.gameThreadInner = proc["<lambda_261fc769b4b17f58193d57d5f3ee7db9>::operator()"]; // caller of ServerInstance::_update
     asmcode.free = dll.ucrtbase.free.pointer;
 
-    // hook game thread
+    // hook game thread (ServerInstance::startServerThread thread proc with inlined game loop)
+    const gameThreadSymbol = "ServerInstance::startServerThread::_Invoke";
     asmcode._Cnd_do_broadcast_at_thread_exit = dll.msvcp140._Cnd_do_broadcast_at_thread_exit;
-
-    procHacker.patching(
-        "hook-game-thread",
-        "std::thread::_Invoke<std::tuple<<lambda_261fc769b4b17f58193d57d5f3ee7db9> >,0>", // caller of ServerInstance::_update
-        6,
-        asmcode.gameThreadHook, // original depended
-        Register.rax,
-        true,
-        // prettier-ignore
-        [
-            0x48, 0x8B, 0xD9, // mov rbx,rcx
-            0xE8, null, null, null, null, // call <bedrock_server.<lambda_261fc769b4b17f58193d57d5f3ee7db9>::operator()>
-            0xE8, null, null, null, null, // call <bedrock_server._Cnd_do_broadcast_at_thread_exit>
-        ],
-        // [4, 8, 9, 13], // [4, 8), [9, 13)
-    );
+    asmcode.gameThreadInner = procHacker.hookingRaw(gameThreadSymbol, asmcode.gameThreadHook);
 
     const instances = {} as {
-        serverInstance: bd_server.ServerInstance;
-        serverNetworkSystem: ServerNetworkSystem;
         dedicatedServer: bd_server.DedicatedServer;
-        minecraft: bd_server.Minecraft;
     };
     const thisGetter = new ThisGetter(instances);
-    thisGetter.register(
-        bd_server.ServerInstance,
-        "??0ServerInstance@@QEAA@AEAVIMinecraftApp@@AEBV?$not_null@V?$NonOwnerPointer@VServerInstanceEventCoordinator@@@Bedrock@@@gsl@@@Z",
-        "serverInstance",
-    );
-    thisGetter.register(
-        ServerNetworkSystem,
-        "??0ServerNetworkSystem@@QEAA@AEAVScheduler@@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@AEBUNetworkSystemToggles@@AEBV?$NonOwnerPointer@VNetworkDebugManager@@@Bedrock@@V?$ServiceReference@VServicesManager@@@@V?$not_null@V?$NonOwnerPointer@VNetworkSessionOwner@@@Bedrock@@@gsl@@UNetworkSettingOptions@@@Z",
-        "serverNetworkSystem",
-    );
     thisGetter.register(bd_server.DedicatedServer, "??0DedicatedServer@@QEAA@XZ", "dedicatedServer");
-    thisGetter.register(
-        bd_server.Minecraft,
-        "??0Minecraft@@QEAA@AEAVIMinecraftApp@@AEAVGameCallbacks@@AEAVAllowList@@PEAVPermissionsFile@@AEBV?$not_null@V?$NonOwnerPointer@VFilePathManager@Core@@@Bedrock@@@gsl@@V?$duration@_JU?$ratio@$00$00@std@@@chrono@std@@AEAVIMinecraftEventing@@VClientOrServerNetworkSystemRef@@AEAVPacketSender@@W4SubClientId@@AEAVTimer@@AEAVTimer@@AEBV?$not_null@V?$NonOwnerPointer@$$CBVIContentTierManager@@@Bedrock@@@6@PEAVServerMetrics@@@Z",
-        "minecraft",
-    );
 
     patchForStdio();
 
@@ -309,18 +280,6 @@ function _launch(asyncResolve: () => void): void {
         unlock.done();
     }
 
-    // call main as a new thread
-    // main will create a game thread.
-    // and bdsx will hijack the game thread and run it on the node thread.
-    const threadHandle = dll.kernel32.CreateThread(null, 0, asmcode.wrapped_main, null, 0, asmcode.addressof_bdsMainThreadId);
-
-    require("./bds/implements");
-    require("./event_impl");
-
-    loadingIsFired.resolve();
-    events.serverLoading.promiseFire();
-    events.serverLoading.clear();
-
     // hook on update
     asmcode.cgateNodeLoop = cgate.nodeLoop;
     events.serverUpdate.setInstaller(() => {
@@ -336,143 +295,149 @@ function _launch(asyncResolve: () => void): void {
     /**
      * it hooks the sleep part of the server and inject the node message loop.
      */
+    asmcode.updateLoopBack = proc[gameThreadSymbol].add(0x413);
     procHacker.patching(
         "update-hook",
-        "<lambda_261fc769b4b17f58193d57d5f3ee7db9>::operator()", // caller of ServerInstance::_update
-        0x8b6,
+        gameThreadSymbol,
+        0xeb1,
         asmcode.updateWithSleep,
+        Register.rax,
+        false,
+        // prettier-ignore
+        [
+            0x48, 0x3D, 0x88, 0x13, 0x00, 0x00,       // cmp rax, 0x1388
+            0x0F, 0x8C, null, null, null, null,       // jl loopTop
+        ],
+    );
+
+    // hook on server thread started
+    asmcode.serverThreadStartedOriginal =
+        proc[
+            "?processEvent@?$EventCoordinator@VServerInstanceEventListener@@@@QEAAXAEBV?$function@$$A6A?AW4CoordinatorResult@@AEAVServerInstanceEventListener@@@Z@std@@@Z"
+        ];
+    asmcode.onServerThreadStarted = makefunc.np(
+        (serverInstance: bd_server.ServerInstance) => {
+            try {
+                _tickCallback();
+                cgate.nodeLoopOnce();
+                if (stoppingBeforeOpen) return;
+
+                const Level$getGameRules = procHacker.js("?getGameRules@Level@@UEAAAEAVGameRules@@XZ", GameRules, null, Level);
+                const RakNetConnector$getPeer = procHacker.js(
+                    "?getPeer@RakNetConnector@@UEAAPEAVRakPeerInterface@RakNet@@XZ",
+                    RakNet.RakPeer,
+                    null,
+                    RakNetConnector,
+                );
+                const Minecraft$getServerNetworkHandler = procHacker.js(
+                    "?getServerNetworkHandler@Minecraft@@QEAA?AV?$NonOwnerPointer@VServerNetworkHandler@@@Bedrock@@XZ",
+                    Bedrock.NonOwnerPointer.make(nimodule.ServerNetworkHandler),
+                    { this: bd_server.Minecraft, structureReturn: true },
+                );
+
+                thisGetter.finish();
+                const { dedicatedServer } = instances;
+                const minecraft = (serverInstance as any as StaticPointer).getPointerAs(bd_server.Minecraft, 0xb8);
+                const serverNetworkSystem = (serverInstance as any as StaticPointer).getPointerAs(ServerNetworkSystem, 0xc0);
+                const networkSystem = serverNetworkSystem.networkSystem;
+
+                const gameSession = (minecraft as any as StaticPointer).getPointerAs(StaticPointer, 0xd0);
+                const level = gameSession.getPointerAs(ServerLevel, 0x40);
+                const nonOwnerPointerServerNetworkHandler = Minecraft$getServerNetworkHandler.call(minecraft);
+                networkHandlerReference = nonOwnerPointerServerNetworkHandler;
+                const minecraftCommands = (minecraft as any as StaticPointer).getPointerAs(MinecraftCommands, 0xc8);
+                bdsxEqualsAssert(minecraftCommands.vftable, proc["??_7MinecraftCommands@@6B@"], "Invalid minecraftCommands instance");
+
+                const commandRegistry = (minecraftCommands as any as StaticPointer).getPointerAs(CommandRegistry, 0x10);
+                const gameRules = Level$getGameRules(level);
+
+                const connector = (networkSystem as any as StaticPointer).getPointerAs(RakNetConnector, 0x100);
+                let rakPeer: RakNet.RakPeer;
+                if (connector.vftable.equals(proc["??_7RakNetConnector@@6BConnector@@@"])) {
+                    rakPeer = RakNetConnector$getPeer(connector);
+                    bdsxEqualsAssert(rakPeer.vftable, proc["??_7RakPeer@RakNet@@6BRakPeerInterface@1@@"], "Invalid rakPeer");
+                    hasRakPeer = true;
+                } else {
+                    rakPeer = createAbstractObject("RakPeer is unavailable when transport=nethernet in server.properties");
+                }
+
+                const commandOutputSender = (minecraftCommands as any as StaticPointer).getPointerAs(CommandOutputSender, 0x18);
+                const serverNetworkHandler = nonOwnerPointerServerNetworkHandler.get()!;
+                bdsxEqualsAssert(
+                    serverNetworkHandler.vftable,
+                    proc["??_7ServerNetworkHandler@@6BEnableQueueForMainThread@Threading@Bedrock@@@"],
+                    "Invalid serverNetworkHandler",
+                );
+                const Level$getStructureManager = procHacker.js(
+                    "?getStructureManager@Level@@UEAA?AV?$not_null@V?$NonOwnerPointer@VStructureManager@@@Bedrock@@@gsl@@XZ",
+                    Bedrock.NonOwnerPointer.make(StructureManager),
+                    { this: Level, structureReturn: true },
+                );
+                nonOwnerPointerStructureManager = Level$getStructureManager.call(level);
+                const structureManager = nonOwnerPointerStructureManager!.get()!;
+                bdsxEqualsAssert(structureManager.vftable, proc["??_7StructureManager@@6B@"], "level.getStructureManager()");
+
+                Object.defineProperties(bedrockServer, {
+                    serverInstance: { value: serverInstance },
+                    networkHandler: { value: networkSystem },
+                    networkSystem: { value: networkSystem },
+                    minecraft: { value: minecraft },
+                    dedicatedServer: { value: dedicatedServer },
+                    level: { value: level },
+                    serverNetworkHandler: { value: serverNetworkHandler },
+                    nonOwnerPointerServerNetworkHandler: {
+                        value: nonOwnerPointerServerNetworkHandler,
+                    },
+                    minecraftCommands: { value: minecraftCommands },
+                    commandRegistry: { value: commandRegistry },
+                    gameRules: { value: gameRules },
+                    raknetInstance: { value: connector },
+                    connector: { value: connector },
+                    rakPeer: { value: rakPeer },
+                    commandOutputSender: { value: commandOutputSender },
+                    structureManager: { value: structureManager },
+                });
+
+                Object.defineProperty(bd_server, "serverInstance", {
+                    value: serverInstance,
+                });
+                Object.defineProperty(nimodule, "networkSystem", {
+                    value: networkSystem,
+                });
+
+                bindingsPublished = true;
+                openIsFired.resolve();
+                try {
+                    events.serverOpen.fire();
+                    events.serverOpen.clear(); // it will never fire again, clear it
+                } finally {
+                    asyncResolve();
+                }
+
+                _tickCallback();
+                cgate.nodeLoopOnce();
+            } catch (err) {
+                if (bindingsPublished) events.errorFire(err);
+                else failRunningLaunch(err);
+            }
+        },
+        void_t,
+        { name: "hook of ServerInstanceEventCoordinator::sendServerThreadStarted", onlyOnce: true },
+        bd_server.ServerInstance,
+    );
+    procHacker.patching(
+        "hook-server-thread-started",
+        gameThreadSymbol,
+        0x2be,
+        asmcode.serverThreadStartedHook,
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x48, 0x2B, 0xC8,                         // sub rcx,rax
-            0x48, 0x81, 0xF9, 0x88, 0x13, 0x00, 0x00, // cmp rcx,1388
-            0x7C, 0x0B,                               // jl bedrock_server.7FF743BA7B50
-            0x48, 0x8D, 0x4C, 0x24, 0x20,             // lea rcx,qword ptr ss:[rsp+20]
-            0xE8, null, null, null, null,             // call <bedrock_server.void __cdecl std::this_thread::sleep_until<struct std::chrono::steady_clock,class std::chrono::duration<__int64,struct std::ratio<1,1000000000> > >(class std::chrono::ti
-            0x90,                                     // nop
+            0x4C, 0x89, 0xB5, 0xA8, 0x00, 0x00, 0x00, // mov qword ptr [rbp+0xa8], r14
+            0x4C, 0x89, 0xF2,                         // mov rdx, r14
+            0xE8, null, null, null, null,             // call EventCoordinator::processEvent
         ],
-    );
-
-    // hook on script starting
-    procHacker.hookingRawWithCallOriginal(
-        "?sendServerThreadStarted@ServerInstanceEventCoordinator@@QEAAXAEAVServerInstance@@@Z",
-        makefunc.np(
-            () => {
-                try {
-                    _tickCallback();
-                    cgate.nodeLoopOnce();
-
-                    const Minecraft$getLevel = procHacker.js("?getLevel@Minecraft@@QEBAPEAVLevel@@XZ", Level, null, bd_server.Minecraft);
-                    const Minecraft$getCommands = procHacker.js(
-                        "?getCommands@Minecraft@@QEAAAEAVMinecraftCommands@@XZ",
-                        MinecraftCommands,
-                        null,
-                        bd_server.Minecraft,
-                    );
-                    const MinecraftCommands$getRegistry = procHacker.js(
-                        "?getRegistry@MinecraftCommands@@QEAAAEAVCommandRegistry@@XZ",
-                        CommandRegistry,
-                        null,
-                        MinecraftCommands,
-                    );
-                    const Level$getGameRules = procHacker.js("?getGameRules@Level@@UEAAAEAVGameRules@@XZ", GameRules, null, Level);
-                    const RakNetConnector$getPeer = procHacker.js(
-                        "?getPeer@RakNetConnector@@UEAAPEAVRakPeerInterface@RakNet@@XZ",
-                        RakNet.RakPeer,
-                        null,
-                        RakNetConnector,
-                    );
-
-                    // All pointer is found from ServerInstance::startServerThread with debug breaking.
-                    thisGetter.finish();
-                    const { serverInstance, dedicatedServer, serverNetworkSystem, minecraft } = instances;
-                    const networkSystem = serverNetworkSystem.networkSystem;
-
-                    // TODO: delete after check
-
-                    const level = Minecraft$getLevel(minecraft);
-                    const nonOwnerPointerServerNetworkHandler = minecraft.getNonOwnerPointerServerNetworkHandler();
-                    const minecraftCommands = Minecraft$getCommands(minecraft);
-                    bdsxEqualsAssert(minecraftCommands.vftable, proc["??_7MinecraftCommands@@6B@"], "Invalid minecraftCommands instance");
-
-                    const commandRegistry = MinecraftCommands$getRegistry(minecraftCommands);
-                    const gameRules = Level$getGameRules(level);
-
-                    const NetworkSystem$getConnector = procHacker.js(
-                        "?getRemoteConnector@NetworkSystem@@QEAA?AV?$not_null@V?$NonOwnerPointer@VRemoteConnector@@@Bedrock@@@gsl@@XZ",
-                        Bedrock.NonOwnerPointer.make(RakNetConnector),
-                        { structureReturn: true, this: nimodule.NetworkSystem },
-                    );
-                    const nonOwnerPointerConnector: Bedrock.NonOwnerPointer<RakNetConnector> = NetworkSystem$getConnector.call(networkSystem);
-                    const connector = nonOwnerPointerConnector.get()!.subAs(RakNetConnector, 48); // adjust
-
-                    bdsxEqualsAssert(connector.vftable, proc["??_7RakNetConnector@@6BConnector@@@"], "Invalid connector");
-                    const rakPeer = RakNetConnector$getPeer(connector);
-                    nonOwnerPointerConnector.dispose();
-
-                    bdsxEqualsAssert(rakPeer.vftable, proc["??_7RakPeer@RakNet@@6BRakPeerInterface@1@@"], "Invalid rakPeer");
-                    const commandOutputSender = (minecraftCommands as any as StaticPointer).getPointerAs(CommandOutputSender, 0x8);
-                    const serverNetworkHandler = nonOwnerPointerServerNetworkHandler.get()!.subAs(nimodule.ServerNetworkHandler, 0x10); // XXX: unknown state. cut corners.
-                    bdsxEqualsAssert(
-                        serverNetworkHandler.vftable,
-                        proc["??_7ServerNetworkHandler@@6BEnableQueueForMainThread@Threading@Bedrock@@@"],
-                        "Invalid serverNetworkHandler",
-                    );
-                    const Level$getStructureManager = procHacker.js(
-                        "?getStructureManager@Level@@UEAA?AV?$not_null@V?$NonOwnerPointer@VStructureManager@@@Bedrock@@@gsl@@XZ",
-                        Bedrock.NonOwnerPointer.make(StructureManager),
-                        { this: Level, structureReturn: true },
-                    );
-                    nonOwnerPointerStructureManager = Level$getStructureManager.call(level);
-                    const structureManager = nonOwnerPointerStructureManager!.get()!;
-                    bdsxEqualsAssert(structureManager.vftable, proc["??_7StructureManager@@6B@"], "level.getStructureManager()");
-
-                    Object.defineProperties(bedrockServer, {
-                        serverInstance: { value: serverInstance },
-                        networkHandler: { value: networkSystem },
-                        networkSystem: { value: networkSystem },
-                        minecraft: { value: minecraft },
-                        dedicatedServer: { value: dedicatedServer },
-                        level: { value: level },
-                        serverNetworkHandler: { value: serverNetworkHandler },
-                        nonOwnerPointerServerNetworkHandler: {
-                            value: nonOwnerPointerServerNetworkHandler,
-                        },
-                        minecraftCommands: { value: minecraftCommands },
-                        commandRegistry: { value: commandRegistry },
-                        gameRules: { value: gameRules },
-                        raknetInstance: { value: connector },
-                        connector: { value: connector },
-                        rakPeer: { value: rakPeer },
-                        commandOutputSender: { value: commandOutputSender },
-                        structureManager: { value: structureManager },
-                    });
-
-                    Object.defineProperty(bd_server, "serverInstance", {
-                        value: serverInstance,
-                    });
-                    Object.defineProperty(nimodule, "networkSystem", {
-                        value: networkSystem,
-                    });
-
-                    openIsFired.resolve();
-                    events.serverOpen.fire();
-                    events.serverOpen.clear(); // it will never fire again, clear it
-                    asyncResolve();
-
-                    _tickCallback();
-                    cgate.nodeLoopOnce();
-                } catch (err) {
-                    events.errorFire(err);
-                }
-            },
-            void_t,
-            { name: "hook of ScriptEngine::startScriptLoading", onlyOnce: true },
-            VoidPointer,
-        ),
-        [Register.rcx, Register.rdx],
-        [],
     );
 
     procHacker.hookingRawWithCallOriginal(
@@ -494,15 +459,16 @@ function _launch(asyncResolve: () => void): void {
         void_t,
         { name: "hook of shutdown" },
         VoidPointer,
+        VoidPointer,
         EventRef$ServerInstanceGameplayEvent$Void,
-    )((_this, ev) => {
+    )((_this, handler, ev) => {
         if (!ev.restart) {
             events.serverStop.fire();
             _tickCallback();
         } else {
             events.resourceReload.fire();
         }
-        sendEvent(_this, ev);
+        sendEvent(_this, handler, ev);
     });
 
     // graceful kill for Network port occupied
@@ -512,17 +478,47 @@ function _launch(asyncResolve: () => void): void {
     asmcode.ExitThread = dll.kernel32.module.getProcAddress("ExitThread");
     procHacker.hookingRawWithoutOriginal("?terminate@details@gsl@@YAXXZ", asmcode.terminateHook);
 
-    /**
-     * send stdin to bedrockServer.executeCommandOnConsole
-     * without this, you need to control stdin manually
-     */
-    bedrockServer.DefaultStdInHandler.install();
+    // Install every hook before starting the native code which can execute it.
+    const gameThreadEndEvent = dll.kernel32.CreateEventW(null, 0, 0, null);
+    if (gameThreadEndEvent === null || gameThreadEndEvent.isNull()) throw Error("Could not create the BDS game thread event");
+    asmcode.evWaitGameThreadEnd = gameThreadEndEvent;
+    let threadHandle: ThreadHandle;
+    try {
+        uv_async.open();
+        try {
+            threadHandle = dll.kernel32.CreateThread(null, 0, asmcode.wrapped_main, null, 0, asmcode.addressof_bdsMainThreadId);
+            if (threadHandle === null || threadHandle.isNull()) throw Error("Could not start the BDS main thread");
+        } catch (err) {
+            uv_async.close();
+            throw err;
+        }
+    } catch (err) {
+        dll.kernel32.CloseHandle(gameThreadEndEvent);
+        throw err;
+    }
+
+    if (cgate.memcheck != null) {
+        const memcheck = setInterval(() => cgate.memcheck!(), 500);
+        events.serverClose.on(() => clearInterval(memcheck));
+    }
+
+    try {
+        loadingIsFired.resolve();
+        events.serverLoading.promiseFire().catch(err => {
+            if (bindingsPublished) events.errorFire(err);
+            else failRunningLaunch(err);
+        });
+        events.serverLoading.clear();
+        bedrockServer.DefaultStdInHandler.install();
+    } catch (err) {
+        failRunningLaunch(err);
+    }
 }
 
 const stopfunc = procHacker.js("?stop@DedicatedServer@@UEAA_NXZ", void_t, null, VoidPointer);
 
 function sessionIdGrabber(text: string): void {
-    const tmp = text.match(/\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d:\d{3} INFO\] Session ID (.*)$/);
+    const tmp = text.match(/\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d:\d{3} INFO\] Session ID:? (.*)$/);
     if (tmp) {
         bedrockServer.sessionId = tmp[1];
         events.serverLog.remove(sessionIdGrabber);
@@ -603,7 +599,7 @@ export namespace bedrockServer {
      * It will stop next tick
      */
     export function stop(): void {
-        stopfunc(bedrockServer.dedicatedServer.add(8));
+        stopfunc(bedrockServer.dedicatedServer);
     }
 
     export function forceKill(exitCode: number): never {
@@ -750,6 +746,6 @@ export namespace bedrockServer {
  */
 @nativeClass()
 class EventRef$ServerInstanceGameplayEvent$Void extends AbstractClass {
-    @nativeField(int8_t, 0x18)
-    restart: int8_t; // assumed, inaccurate
+    @nativeField(int8_t, 0x20)
+    restart: int8_t;
 }

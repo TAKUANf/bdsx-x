@@ -1,14 +1,16 @@
 import * as colors from "colors";
+import { asm, Register } from "../assembler";
 import { bin } from "../bin";
 import { capi } from "../capi";
 import type * as commandenum from "../commandenum";
 import { CommandParameterType } from "../commandparam";
 import * as commandparser from "../commandparser";
 import { abstract } from "../common";
-import { StaticPointer, VoidPointer } from "../core";
+import { AllocatedPointer, StaticPointer, VoidPointer } from "../core";
 import { CxxMap } from "../cxxmap";
 import { CxxPair } from "../cxxpair";
 import { CxxVector, CxxVectorToArray } from "../cxxvector";
+import { dll } from "../dll";
 import { makefunc } from "../makefunc";
 import { mangle } from "../mangle";
 import { AbstractClass, KeysFilter, NativeClass, NativeClassType, NativeStruct, nativeClass, nativeField, vectorDeletingDestructor } from "../nativeclass";
@@ -30,9 +32,8 @@ import {
 } from "../nativetype";
 import { Wrapper } from "../pointer";
 import { procHacker } from "../prochacker";
-import { CxxSharedPtr } from "../sharedpointer";
+import { CxxSharedPtr, SharedPtrBase } from "../sharedpointer";
 import { Singleton } from "../singleton";
-import { bdsxEqualsAssert } from "../warning";
 import { Actor, ActorDefinitionIdentifier } from "./actor";
 import { Block } from "./block";
 import { BlockPos, Vec3 } from "./blockpos";
@@ -109,20 +110,36 @@ export enum SoftEnumUpdateType {
     Replace,
 }
 
+@nativeClass(0x10)
+class CxxStringView extends NativeStruct {
+    @nativeField(StaticPointer, 0x00)
+    data: StaticPointer;
+    @nativeField(uint64_as_float_t, 0x08)
+    size: uint64_as_float_t;
+
+    static makeTemp(str: string): { view: CxxStringView; buf: AllocatedPointer } {
+        const byteLen = Buffer.byteLength(str, "utf8");
+        const buf = new AllocatedPointer(byteLen + 1);
+        buf.setString(str);
+        const view = new CxxStringView(true);
+        view.data = buf;
+        view.size = byteLen;
+        return { view, buf };
+    }
+}
+
 @nativeClass()
 export class MCRESULT extends NativeStruct {
     @nativeField(uint32_t)
     result: uint32_t;
 
     getFullCode(): number {
-        abstract();
+        return this.getInt32(0);
     }
     isSuccess(): boolean {
-        abstract();
+        return this.getBoolean(0);
     }
 }
-MCRESULT.prototype.getFullCode = procHacker.js("?getFullCode@MCRESULT@@QEBAHXZ", int32_t, { this: MCRESULT });
-MCRESULT.prototype.isSuccess = procHacker.js("?isSuccess@MCRESULT@@QEBA_NXZ", bool_t, { this: MCRESULT });
 
 @nativeClass()
 export class CommandPosition extends NativeStruct {
@@ -141,6 +158,30 @@ export class CommandPosition extends NativeStruct {
     isZRelative: bool_t;
     @nativeField(bool_t)
     local: bool_t;
+
+    /**
+     * The native CommandPosition(): offset 0 0 0 with every axis relative and not local, which is `~ ~ ~`.
+     * The 1.26 position parser always writes x, y, z and the relative flags, but it only sets `local` when the first
+     * coordinate starts with `^` and never clears it. A custom command parameter lives in memory from malloc, so it
+     * needs this default to read `local` as false for world coordinates.
+     */
+    [NativeType.ctor](): void {
+        this.x = 0;
+        this.y = 0;
+        this.z = 0;
+        this.isXRelative = true;
+        this.isYRelative = true;
+        this.isZRelative = true;
+        this.local = false;
+    }
+
+    construct(copyFrom?: this | null): void {
+        if (copyFrom == null) {
+            this[NativeType.ctor]();
+        } else {
+            super.construct(copyFrom);
+        }
+    }
 
     static create(x: number, isXRelative: boolean, y: number, isYRelative: boolean, z: number, isZRelative: boolean, local: boolean): CommandPosition {
         const ret = new CommandPosition(true);
@@ -161,7 +202,10 @@ export class CommandPosition extends NativeStruct {
         return this._getPosition(0, origin, offsetFromBase);
     }
     protected _getBlockPosition(unknown: number, origin: CommandOrigin, offsetFromBase: Vec3): BlockPos {
-        abstract();
+        // CommandPosition::getBlockPos is inlined into its callers: getPosition, then 0.001f added to each axis and floorf.
+        const pos = this._getPosition(unknown, origin, offsetFromBase);
+        const epsilon = Math.fround(0.001);
+        return BlockPos.create(Math.floor(Math.fround(pos.x + epsilon)), Math.floor(Math.fround(pos.y + epsilon)), Math.floor(Math.fround(pos.z + epsilon)));
     }
     getBlockPosition(origin: CommandOrigin, offsetFromBase: Vec3 = Vec3.create(0, 0, 0)): BlockPos {
         return this._getBlockPosition(0, origin, offsetFromBase);
@@ -175,21 +219,13 @@ export class CommandPosition extends NativeStruct {
     CommandOrigin,
     Vec3,
 );
-(CommandPosition.prototype as any)._getBlockPosition = procHacker.js(
-    "?getBlockPos@CommandPosition@@QEBA?AVBlockPos@@HAEBVCommandOrigin@@AEBVVec3@@@Z",
-    BlockPos,
-    { this: CommandPosition, structureReturn: true },
-    int32_t,
-    CommandOrigin,
-    Vec3,
-);
 
 @nativeClass()
 export class CommandPositionFloat extends CommandPosition {
     static readonly [CommandParameterType.symbol]: true;
 
     static create(x: number, isXRelative: boolean, y: number, isYRelative: boolean, z: number, isZRelative: boolean, local: boolean): CommandPositionFloat {
-        const ret = CommandPosition.construct();
+        const ret = CommandPositionFloat.construct();
         ret.x = x;
         ret.y = y;
         ret.z = z;
@@ -222,7 +258,7 @@ export enum CommandSelectionType {
     Agents,
 }
 
-@nativeClass(0xc1, 8)
+@nativeClass(0xc8, 8)
 export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractClass {
     @nativeField(uint32_t)
     version: number;
@@ -292,10 +328,10 @@ export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractC
         }
     }
     getName(): string {
-        abstract();
+        return this.nameFilters.size() !== 0 ? this.nameFilters.get(0).name : "";
     }
     hasName(): boolean {
-        abstract();
+        return this.nameFilters.size() !== 0;
     }
     // void __cdecl CommandSelectorBase::addTypeFilter(CommandSelectorBase *this, const InvertableFilter<std::basic_string<char,std::char_traits<char>,std::allocator<char> > > *filter)
     addTypeFilter(filter: CommandName): void {
@@ -331,7 +367,7 @@ export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractC
     }
     // void __cdecl CommandSelectorBase::setIncludeDeadPlayers(CommandSelectorBase *this, bool includeDead)
     setIncludeDeadPlayers(includeDead: boolean): void {
-        abstract();
+        this.includeDeadPlayers = includeDead;
     }
     // void __cdecl CommandSelectorBase::setOrder(CommandSelectorBase *this, CommandSelectionOrder order)
     setOrder(order: CommandSelectionOrder): void {
@@ -364,12 +400,26 @@ export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractC
     }
     // void __cdecl CommandSelectorBase::setType(CommandSelectorBase *this, CommandSelectionType type)
     setType(type: CommandSelectionType): void {
-        abstract();
+        this.isExplicitIdSelector = false;
+        this.type = type;
     }
 }
 
-/** @param args_1 forcePlayer */
-const CommandSelectorBaseCtor = procHacker.js("??0CommandSelectorBase@@IEAA@_N@Z", void_t, null, CommandSelectorBase, bool_t);
+/**
+ * CommandSelectorBase(bool forcePlayer) is inlined in 1.26 (see the CommandMessage parser): all zero except a `~ ~ ~`
+ * position, the largest float radius and a 32-bit all-ones result count. The selector parser keeps these defaults
+ * for arguments that are absent, for example the position when x, y and z are not given.
+ */
+function CommandSelectorBaseCtor(self: CommandSelectorBase, forcePlayer: boolean): void {
+    const ptr = self as any as StaticPointer;
+    ptr.fill(0, 0xc8);
+    self.position.isXRelative = true;
+    self.position.isYRelative = true;
+    self.position.isZRelative = true;
+    self.radiusMaxSquared = 3.4028234663852886e38;
+    ptr.setBin(bin.make64(0xffffffff, 0), CommandSelectorBase.offsetOf("count"));
+    self.forcePlayer = forcePlayer;
+}
 CommandSelectorBase.prototype[NativeType.dtor] = procHacker.js("??1CommandSelectorBase@@QEAA@XZ", void_t, { this: CommandSelectorBase });
 (CommandSelectorBase.prototype as any)._newResults = procHacker.js(
     "?newResults@CommandSelectorBase@@IEBA?AV?$shared_ptr@V?$vector@PEAVActor@@V?$allocator@PEAVActor@@@std@@@std@@@std@@AEBVCommandOrigin@@@Z",
@@ -383,24 +433,6 @@ CommandSelectorBase.prototype.filter = procHacker.js(
     { this: CommandSelectorBase },
     CommandOrigin,
     Actor,
-);
-CommandSelectorBase.prototype.getName = procHacker.js(
-    "?getName@CommandSelectorBase@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-    CxxString,
-    { this: CommandSelectorBase, structureReturn: true },
-);
-CommandSelectorBase.prototype.hasName = procHacker.js("?hasName@CommandSelectorBase@@QEBA_NXZ", bool_t, { this: CommandSelectorBase });
-CommandSelectorBase.prototype.setIncludeDeadPlayers = procHacker.js(
-    "?setIncludeDeadPlayers@CommandSelectorBase@@QEAAX_N@Z",
-    void_t,
-    { this: CommandSelectorBase },
-    bool_t,
-);
-CommandSelectorBase.prototype.setType = procHacker.js(
-    "?setType@CommandSelectorBase@@QEAAXW4CommandSelectionType@@@Z",
-    void_t,
-    { this: CommandSelectorBase },
-    uint32_t,
 );
 
 @nativeClass()
@@ -469,7 +501,7 @@ export class CommandFilePath extends NativeClass {
     text: CxxString;
 }
 
-@nativeClass()
+@nativeClass(0x0c)
 export class CommandIntegerRange extends NativeClass {
     static readonly [CommandParameterType.symbol]: true;
 
@@ -479,26 +511,31 @@ export class CommandIntegerRange extends NativeClass {
     max: int32_t;
     @nativeField(bool_t)
     inverted: bool_t;
+    @nativeField(bool_t)
+    inclusive: bool_t;
+
+    [NativeType.ctor](): void {
+        this.min = -0x80000000;
+        this.max = 0x7fffffff;
+        this.inverted = false;
+        this.inclusive = true;
+    }
 
     isWithinRange(value: number): boolean {
-        abstract();
+        const inside = this.inclusive ? value >= this.min && value <= this.max : value > this.min && value < this.max;
+        return this.inverted ? !inside : inside;
     }
 }
-
-// If using NativeStruct then all the fields will be garbage, and especially the `inverted` field will mostly become true, unless the garbage is exactly 0 by chance
-// BDS only sets it to true when the input starts with `!`, but does not do anything otherwise
-// BDS does not change it to false actively, because it assumed default is false
-// Calling ??0CommandIntegerRange@@QEAA@XZ sets all values to default
-CommandIntegerRange.prototype[NativeType.ctor] = procHacker.js("??0CommandIntegerRange@@QEAA@XZ", CommandIntegerRange, { this: CommandIntegerRange });
-CommandIntegerRange.prototype.isWithinRange = procHacker.js("?isWithinRange@CommandIntegerRange@@QEBA_NH@Z", bool_t, { this: CommandIntegerRange }, int32_t);
 
 @nativeClass()
 export class CommandItem extends NativeStruct {
     static readonly [CommandParameterType.symbol]: true;
 
-    @nativeField(int32_t)
-    version: int32_t;
-    @nativeField(int32_t)
+    @nativeField(int16_t, 0x00)
+    version: int16_t;
+    @nativeField(bool_t, 0x02)
+    overrideAux: bool_t;
+    @nativeField(int32_t, 0x04)
     id: int32_t;
 
     createInstance(count: number): ItemStack {
@@ -506,16 +543,47 @@ export class CommandItem extends NativeStruct {
     }
 }
 
-CommandItem.prototype.createInstance = procHacker.js(
+// std::optional<ItemInstance> createInstance(int count, int aux, CommandOutput& output, bool requireExactAux) const
+// writes the ItemInstance (0x80 bytes) and its engaged flag at +0x80 through the hidden result pointer.
+const CommandItem$createInstance = procHacker.js(
     "?createInstance@CommandItem@@QEBA?AV?$optional@VItemInstance@@@std@@HHAEAVCommandOutput@@_N@Z",
-    ItemStack,
-    { this: CommandItem, structureReturn: true },
+    void_t,
+    { this: CommandItem },
+    StaticPointer,
     int32_t,
+    int32_t,
+    VoidPointer,
+    bool_t,
 );
+CommandItem.prototype.createInstance = function (count: number): ItemStack {
+    const result = new AllocatedPointer(0x88);
+    result.setBoolean(false, 0x80);
+    // Arguments as GiveCommand passes them for data 0. An unknown item, or a count the game rejects
+    // (above the stack size when mVersion > 2), gives an empty stack.
+    const output = CommandOutput.constructWith(CommandOutputType.None);
+    try {
+        CommandItem$createInstance.call(this, result, count, 0, output, true);
+    } finally {
+        output.destruct();
+    }
+    if (!result.getBoolean(0x80)) return ItemStack.constructWith("minecraft:air", 0);
+    const instance = result.as(ItemStack);
+    try {
+        return instance.clone();
+    } finally {
+        instance.destruct();
+    }
+};
 
 export class CommandMessage extends NativeClass {
     static readonly [CommandParameterType.symbol]: true;
     data: CxxVector<CommandMessage.MessageComponent>;
+    /** CommandMessageParams::mAllowEmptyMessages, set by the command's constructor; the parser leaves it alone. */
+    allowEmptyMessages: bool_t;
+
+    [NativeType.ctor](): void {
+        this.allowEmptyMessages = false;
+    }
 
     /**
      * @alias generateMessage but safe
@@ -558,11 +626,13 @@ export namespace CommandMessage {
     }
 }
 
+// generateMessage reads mParameters.mAllowEmptyMessages at 0x18; the 1.26 message is 0x20 bytes.
 CommandMessage.abstract(
     {
         data: CxxVector.make(CommandMessage.MessageComponent),
+        allowEmptyMessages: [bool_t, 0x18],
     },
-    0x18,
+    0x20,
 );
 
 @nativeClass()
@@ -622,16 +692,33 @@ export class CommandContext extends NativeClass {
     @nativeField(int32_t, 0x28)
     version: int32_t;
 
-    /**
-     * @param commandOrigin it's destructed by the destruction of CommandContext
-     */
+    [NativeType.ctor](): void {
+        this.add().setPointer(null, CommandContext.offsetOf("origin"));
+        this.version = CommandVersion.CurrentVersion;
+    }
+
+    [NativeType.ctor_copy](): never {
+        throw Error("CommandContext owns a unique CommandOrigin and cannot be copied");
+    }
+
+    [NativeType.setter](from: this | null): void {
+        if (!this.equalsptr(from)) this[NativeType.ctor_copy]();
+    }
+
+    /** Transfer the origin out of this context before its destruction. */
+    releaseOrigin(): CommandOrigin | null {
+        const offset = CommandContext.offsetOf("origin");
+        const origin = this.getNullablePointerAs(CommandOrigin, offset);
+        this.add().setPointer(null, offset);
+        return origin;
+    }
+
+    /** Takes ownership of a heap-allocated origin that can be deleted by BDS. */
     constructWith(command: string, commandOrigin: CommandOrigin, version: number = CommandVersion.CurrentVersion): void {
         CommandContext$CommandContext(this, command, CommandOriginWrapper.create(commandOrigin), version);
     }
 
-    /**
-     * @param commandOrigin it's destructed by the destruction of CommandContext
-     */
+    /** Takes ownership of a heap-allocated origin that can be deleted by BDS. */
     static constructWith(command: string, commandOrigin: CommandOrigin, version?: number): CommandContext {
         const ctx = new CommandContext(true);
         ctx.constructWith(command, commandOrigin, version);
@@ -640,19 +727,46 @@ export class CommandContext extends NativeClass {
 
     /**
      * @deprecated
-     * @param commandOrigin it's destructed by the destruction of CommandContext. it should be allocated by malloc
+     * @param commandOrigin A heap-allocated origin that can be deleted by BDS.
      */
     static constructSharedPtr(command: string, commandOrigin: CommandOrigin, version?: number): CxxSharedPtr<CommandContext> {
         const sharedptr = new CommandContextSharedPtr(true);
-        const vftable = proc["??_7?$_Ref_count_obj2@_N@std@@6B@"]; // _Ref_count_obj2<bool>::vftable
-        sharedptr.create(vftable);
-        sharedptr.p!.constructWith(command, commandOrigin, version);
-        return sharedptr;
+        sharedptr.create(getCommandContextRefCountVftable());
+        try {
+            sharedptr.p!.constructWith(command, commandOrigin, version);
+            return sharedptr;
+        } catch (err) {
+            sharedptr.dispose();
+            throw err;
+        }
     }
 }
 
+const commandContextDtor = "??1CommandContext@@QEAA@XZ";
+CommandContext.prototype[NativeType.dtor] = procHacker.js(commandContextDtor, void_t, { this: CommandContext });
+CommandContext.prototype[NativeType.ctor_move] = function (from: CommandContext): void {
+    CxxString[NativeType.ctor_move](this.add(), from.add());
+    this.add().setPointer(from.releaseOrigin(), CommandContext.offsetOf("origin"));
+    this.version = from.version;
+};
+
+let commandContextRefCountVftable: AllocatedPointer | null = null;
+function getCommandContextRefCountVftable(): VoidPointer {
+    if (commandContextRefCountVftable === null) {
+        const destroy = asm()
+            .add_r_c(Register.rcx, SharedPtrBase[NativeType.size])
+            .jmp64(proc[commandContextDtor], Register.rax)
+            .alloc("CommandContext.refCount.destroy");
+        const vftable = new AllocatedPointer(0x10);
+        vftable.setPointer(destroy, 0x00);
+        vftable.setPointer(dll.ucrtbase.free.pointer, 0x08);
+        commandContextRefCountVftable = vftable;
+    }
+    return commandContextRefCountVftable;
+}
+
 export namespace CommandVersion {
-    export const CurrentVersion = proc["?CurrentVersion@CommandVersion@@2HB"].getInt32();
+    export const CurrentVersion = 55;
 }
 
 const CommandOriginWrapper = Wrapper.make(CommandOrigin.ref());
@@ -696,31 +810,17 @@ class CommandOutputMessage extends NativeClass {
     params: CxxVector<CxxString>;
 
     getMessageId(): CxxString {
-        abstract();
+        return this.messageId;
     }
 
     getType(): CommandOutputMessageType {
-        abstract();
+        return this.type;
     }
 
     getParams(): CxxString[] {
-        abstract();
+        return this.params.toArray();
     }
 }
-
-CommandOutputMessage.prototype.getType = procHacker.js("?getType@CommandOutputMessage@@QEBA?AW4CommandOutputMessageType@@XZ", int32_t, {
-    this: CommandOutputMessage,
-});
-CommandOutputMessage.prototype.getMessageId = procHacker.js(
-    "?getMessageId@CommandOutputMessage@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-    CxxString,
-    { this: CommandOutputMessage },
-);
-CommandOutputMessage.prototype.getParams = procHacker.js(
-    "?getParams@CommandOutputMessage@@QEBAAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
-    CxxVectorToArray.make(CxxString),
-    { this: CommandOutputMessage },
-);
 
 @nativeClass()
 export class CommandOutputParameter extends NativeClass {
@@ -824,13 +924,13 @@ export class CommandOutput extends NativeClass {
     @nativeField(CxxVector.make(CommandOutputMessage))
     messages: CxxVector<CommandOutputMessage>;
 
-    // @nativeField(int32_t, 0x28)
-    // successCount:int32_t;
+    @nativeField(int32_t, 0x28)
+    successCount: int32_t;
     getSuccessCount(): number {
-        abstract();
+        return this.successCount;
     }
     getType(): CommandOutputType {
-        abstract();
+        return this.type;
     }
     /**
      * @deprecated use constructWith, Uniform naming conventions
@@ -900,9 +1000,9 @@ export class CommandOutput extends NativeClass {
         }
     }
     protected _successNoMessage(): void {
-        abstract();
+        this.successCount++;
     }
-    protected _success(message: string, params: CxxVector<CommandOutputParameter>): void {
+    protected _success(message: CxxStringView, params: CxxVector<CommandOutputParameter>): void {
         abstract();
     }
 
@@ -914,12 +1014,11 @@ export class CommandOutput extends NativeClass {
             this._successNoMessage();
         } else {
             const _params = paramsToVector(params);
-            this._success(message, _params);
+            const { view, buf } = CxxStringView.makeTemp(message);
+            this._success(view, _params);
+            void buf;
             _params.destruct();
         }
-    }
-    protected _error(message: string, params: CxxVector<CommandOutputParameter>): void {
-        abstract();
     }
 
     /**
@@ -927,10 +1026,12 @@ export class CommandOutput extends NativeClass {
      */
     error(message: string, params?: CommandOutputParameterType[] | CommandOutputParameter[] | CxxVector<CommandOutputParameter>): void {
         const _params = paramsToVector(params);
-        this._error(message, _params);
+        const { view, buf } = CxxStringView.makeTemp(message);
+        this._addMessage(view, _params, CommandOutputMessageType.Error);
+        void buf;
         _params.destruct();
     }
-    protected _addMessage(message: string, params: CxxVector<CommandOutputParameter>, type: CommandOutputMessageType): void {
+    protected _addMessage(message: CxxStringView, params: CxxVector<CommandOutputParameter>, type: CommandOutputMessageType): void {
         abstract();
     }
 
@@ -939,7 +1040,9 @@ export class CommandOutput extends NativeClass {
      */
     addMessage(message: string, params: CommandOutputParameterType[] | CommandOutputParameter[] = [], type = CommandOutputMessageType.Success): void {
         const _params = paramsToVector(params);
-        this._addMessage(message, _params, type);
+        const { view, buf } = CxxStringView.makeTemp(message);
+        this._addMessage(view, _params, type);
+        void buf;
         _params.destruct();
     }
     static constructWith(type: CommandOutputType): CommandOutput {
@@ -1012,46 +1115,52 @@ export enum CommandParameterOption {
     HasSemanticConstraint,
 }
 
-@nativeClass()
+@nativeClass(0x78)
 export class CommandParameterData extends NativeClass {
-    @nativeField(typeid_t)
+    @nativeField(typeid_t, 0x00)
     tid: typeid_t<CommandRegistry>; // 0x00
-    @nativeField(VoidPointer)
-    parser: VoidPointer | null; // 0x08, bool (CommandRegistry::*)(void *, CommandRegistry::ParseToken const &, CommandOrigin const &, int, std::string &,std::vector<std::string> &) const;
-    @nativeField(CxxString)
-    name: CxxString; // 0x10
+    @nativeField(VoidPointer, 0x08)
+    parseRule: VoidPointer | null; // 0x08, CommandRegistry::ParamParseRule const*
+    @nativeField(VoidPointer, 0x10)
+    parser: VoidPointer | null; // 0x10, mParseOverride
+    @nativeField(CxxString, 0x18)
+    name: CxxString; // 0x18
 
     /** @deprecated Use {@link enumNameOrPostfix} instead */
-    @nativeField(VoidPointer, { ghost: true })
-    desc: VoidPointer | null; // 0x30
-    @nativeField(VoidPointer)
-    enumNameOrPostfix: VoidPointer | null; // 0x30, char*
+    @nativeField(VoidPointer, { offset: 0x38, ghost: true })
+    desc: VoidPointer | null; // 0x38
+    @nativeField(VoidPointer, 0x38)
+    enumNameOrPostfix: VoidPointer | null; // 0x38, char*
 
     /** @deprecated Use {@link enumOrPostfixSymbol} instead */
-    @nativeField(int32_t, { ghost: true, offset: 0x48 })
-    unk56: int32_t; // 0x38
-    @nativeField(int32_t)
-    enumOrPostfixSymbol: int32_t; // 0x38
+    @nativeField(int32_t, { ghost: true, offset: 0x40 })
+    unk56: int32_t; // 0x40
+    @nativeField(int32_t, 0x40)
+    enumOrPostfixSymbol: int32_t; // 0x40
 
-    @nativeField(VoidPointer)
-    unk40_string: VoidPointer | null; // 0x40, char*
-    @nativeField(int32_t)
-    unk48_offset: int32_t; // 0x48
+    @nativeField(VoidPointer, 0x48)
+    unk40_string: VoidPointer | null; // 0x48, mChainedSubcommand char*
+    @nativeField(int32_t, 0x50)
+    unk48_offset: int32_t; // 0x50, mChainedSubcommandSymbol
 
-    @nativeField(int32_t)
-    type: CommandParameterDataType; // 0x4c
-    @nativeField(int32_t)
-    offset: int32_t; // 0x50
-    @nativeField(int32_t)
-    flag_offset: int32_t; // 0x54
-    @nativeField(bool_t)
-    optional: bool_t; // 0x58
+    @nativeField(int32_t, 0x54)
+    type: CommandParameterDataType; // 0x54
+    @nativeField(int32_t, 0x58)
+    offset: int32_t; // 0x58
+    @nativeField(int32_t, 0x5c)
+    flag_offset: int32_t; // 0x5c
+    @nativeField(bool_t, 0x60)
+    optional: bool_t; // 0x60
 
     /** @deprecated Use {@link options} instead */
-    @nativeField(bool_t, { ghost: true })
+    @nativeField(bool_t, { offset: 0x61, ghost: true })
     pad73: bool_t;
-    @nativeField(uint8_t)
-    options: CommandParameterOption; // 0x59
+    @nativeField(uint8_t, 0x61)
+    options: CommandParameterOption; // 0x61
+    @nativeField(VoidPointer, 0x68)
+    valueGetFn: VoidPointer | null; // 0x68, void* (*)(Command*, int)
+    @nativeField(VoidPointer, 0x70)
+    valueIsSetFn: VoidPointer | null; // 0x70, bool* (*)(Command*, int)
 }
 
 @nativeClass()
@@ -1064,16 +1173,35 @@ export class CommandVFTable extends NativeStruct {
     execute: VoidPointer | null;
 }
 
-{
-    // check command vftable
-    const HelpCommand$vftable = proc["??_7HelpCommand@@6B@"];
-    bdsxEqualsAssert(HelpCommand$vftable.getPointer(0x00), proc["??_GHelpCommand@@UEAAPEAXI@Z"], "unexpected Command::vftable structure");
-    bdsxEqualsAssert(HelpCommand$vftable.getPointer(0x08), proc["?collectOptionalArguments@Command@@MEAA_NXZ"], "unexpected Command::vftable structure");
-    bdsxEqualsAssert(
-        HelpCommand$vftable.getPointer(0x10),
-        proc["?execute@HelpCommand@@UEBAXAEBVCommandOrigin@@AEAVCommandOutput@@@Z"],
-        "unexpected Command::vftable structure",
-    );
+function verifyCommandVftable(): void {
+    const table = proc["??_7HelpCommand@@6B@"].as(CommandVFTable);
+    function verify(slot: "destructor" | "collectOptionalArguments" | "execute", expected: VoidPointer): void {
+        if (!expected.equalsptr(table[slot])) throw Error("HelpCommand virtual table mismatch at " + slot);
+    }
+    verify("destructor", proc["??_GHelpCommand@@UEAAPEAXI@Z"]);
+    verify("collectOptionalArguments", proc["?collectOptionalArguments@Command@@MEAA_NXZ"]);
+    verify("execute", proc["?execute@HelpCommand@@UEBAXAEBVCommandOrigin@@AEAVCommandOutput@@@Z"]);
+}
+verifyCommandVftable();
+
+let commandAllocFnVftable: AllocatedPointer | null = null;
+function getCommandAllocFunctionVftable(): VoidPointer {
+    if (commandAllocFnVftable === null) {
+        // brstd::copyable_function<std::unique_ptr<Command>() const> vtable:
+        //   [0] move_to(storage& self, storage& to): [to+8] = [self+8]
+        //   [1] destroy(storage& self): no-op
+        //   [2] invoke(unique_ptr<Command>* out [rcx], storage const& self [rdx]): tail-call [self+8](out)
+        //   [3] copy_to(storage const& self, storage& to): [to+8] = [self+8]
+        const copyMove = asm().mov_r_rp(Register.rax, Register.rcx, 1, 8).mov_rp_r(Register.rdx, 1, 8, Register.rax).ret().alloc("commandAllocFn.copyMove");
+        const destroy = asm().ret().alloc("commandAllocFn.destroy");
+        const invoke = asm().mov_r_rp(Register.rax, Register.rdx, 1, 8).jmp_r(Register.rax).alloc("commandAllocFn.invoke");
+        commandAllocFnVftable = new AllocatedPointer(0x20);
+        commandAllocFnVftable.setPointer(copyMove, 0x00);
+        commandAllocFnVftable.setPointer(destroy, 0x08);
+        commandAllocFnVftable.setPointer(invoke, 0x10);
+        commandAllocFnVftable.setPointer(copyMove, 0x18);
+    }
+    return commandAllocFnVftable;
 }
 
 export class CommandRegistry extends HasTypeId {
@@ -1083,6 +1211,7 @@ export class CommandRegistry extends HasTypeId {
     enumValueLookup: CxxMap<CxxString, uint64_as_float_t>;
     // commandSymbols: CxxVector<CommandRegistry.Symbol>; // no address hint
     signatures: CxxMap<CxxString, CommandRegistry.Signature>;
+    aliases: CxxMap<CxxString, CxxString>;
     softEnums: CxxVector<CommandRegistry.SoftEnum>;
     softEnumLookup: CxxMap<CxxString, uint32_t>;
 
@@ -1125,6 +1254,7 @@ export class CommandRegistry extends HasTypeId {
         const overload = sig.overloads.prepare();
         overload.construct();
         overload.commandVersion = bin.make64(1, 0x7fffffff);
+        overload.allocVfptr = getCommandAllocFunctionVftable();
         overload.allocator = allocator;
         overload.parameters.setFromArray(params);
         overload.commandVersionOffset = -1;
@@ -1141,11 +1271,18 @@ export class CommandRegistry extends HasTypeId {
     }
 
     getCommandName(command: string): string {
-        abstract();
+        let cmd = command;
+        if (cmd.startsWith("/")) cmd = cmd.slice(1);
+        const space = cmd.indexOf(" ");
+        if (space !== -1) cmd = cmd.slice(0, space);
+        const lower = cmd.toLowerCase();
+        const alias = this.aliases.get(lower);
+        return alias ?? lower;
     }
 
     findCommand(command: string): CommandRegistry.Signature | null {
-        abstract();
+        const name = this.getCommandName(command);
+        return this.signatures.get(name);
     }
 
     protected _serializeAvailableCommands(pk: AvailableCommandsPacket): AvailableCommandsPacket {
@@ -1238,7 +1375,17 @@ export class CommandRegistry extends HasTypeId {
     }
 
     updateSoftEnum(type: SoftEnumUpdateType, name: string, values: string[]): void {
-        CommandSoftEnumRegistry$updateSoftEnum(this, type, name, values);
+        switch (type) {
+            case SoftEnumUpdateType.Add:
+                CommandRegistry$addSoftEnumValues.call(this, name, values);
+                break;
+            case SoftEnumUpdateType.Remove:
+                CommandRegistry$removeSoftEnumValues.call(this, name, values);
+                break;
+            case SoftEnumUpdateType.Replace:
+                CommandRegistry$setSoftEnumValues.call(this, name, values);
+                break;
+        }
     }
 }
 
@@ -1249,22 +1396,24 @@ export namespace CommandRegistry {
         value: int32_t;
     }
 
-    @nativeClass()
+    @nativeClass(0x80)
     export class Overload extends NativeClass {
-        @nativeField(bin64_t)
+        @nativeField(bin64_t, 0x00)
         commandVersion: bin64_t;
-        @nativeField(VoidPointer)
+        @nativeField(VoidPointer, 0x08)
+        allocVfptr: VoidPointer;
+        @nativeField(VoidPointer, 0x10)
         allocator: VoidPointer;
-        @nativeField(CxxVector.make(CommandParameterData))
+        @nativeField(CxxVector.make(CommandParameterData), 0x48)
         parameters: CxxVector<CommandParameterData>;
-        @nativeField(int32_t)
+        @nativeField(int32_t, 0x60)
         commandVersionOffset: int32_t;
         /** @deprecated */
-        @nativeField(int32_t, 0x28)
+        @nativeField(int32_t, { offset: 0x60, ghost: true })
         u6: int32_t;
-        @nativeField(uint8_t)
+        @nativeField(uint8_t, 0x64)
         u7: uint8_t;
-        @nativeField(CxxVector.make(CommandRegistry.Symbol))
+        @nativeField(CxxVector.make(CommandRegistry.Symbol), 0x68)
         symbols: CxxVector<CommandRegistry.Symbol>;
     }
 
@@ -1304,7 +1453,7 @@ export namespace CommandRegistry {
         type: CommandRegistry.Symbol;
 
         getText(): string {
-            return this.text.getString().slice(0, this.length);
+            return this.text.getString(this.length);
         }
     }
 
@@ -1458,7 +1607,12 @@ export class Command extends NativeClass {
                 }
             }
         }
-        param.parser = commandParser.get(paramType);
+        // A native soft enum such as /tag's name uses the string rule with a null parse override.
+        const softString = type === CommandParameterDataType.SOFT_ENUM && paramType instanceof commandenumImport.CommandSoftEnum;
+        const ruleType = softString ? CxxString : paramType;
+        param.parseRule = type === CommandParameterDataType.NORMAL || softString ? commandParser.getParseRule(ruleType) : null;
+        const parserType = softString && paramType.getParser === commandenumImport.CommandSoftEnum.prototype.getParser ? CxxString : paramType;
+        param.parser = param.parseRule === null ? commandParser.get(parserType) : commandParser.getParseOverride(parserType);
         param.name = name;
         param.type = type;
 
@@ -1470,6 +1624,8 @@ export class Command extends NativeClass {
         param.flag_offset = flag_offset;
         param.optional = optional;
         param.options = options;
+        param.valueGetFn = null;
+        param.valueIsSetFn = null;
         return param;
     }
 
@@ -1490,8 +1646,6 @@ function constptr<T extends NativeClass>(cls: new () => T): CommandParameterNati
     return constptr!;
 }
 
-CommandOutput.prototype.getSuccessCount = procHacker.js("?getSuccessCount@CommandOutput@@QEBAHXZ", int32_t, { this: CommandOutput });
-CommandOutput.prototype.getType = procHacker.js("?getType@CommandOutput@@QEBA?AW4CommandOutputType@@XZ", int32_t, { this: CommandOutput });
 CommandOutput.prototype.constructWith = procHacker.js("??0CommandOutput@@QEAA@W4CommandOutputType@@@Z", void_t, { this: CommandOutput }, int32_t);
 CommandOutput.prototype.empty = function () {
     if (this.getType() === CommandOutputType.DataSet) return false;
@@ -1507,7 +1661,10 @@ CommandOutput.prototype.set_string = procHacker.js(
 );
 CommandOutput.prototype.set_int = procHacker.js("??$set@H@CommandOutput@@QEAAXPEBDH@Z", void_t, { this: CommandOutput }, makefunc.Utf8, int32_t);
 CommandOutput.prototype.set_bool = procHacker.js("??$set@_N@CommandOutput@@QEAAXPEBD_N@Z", void_t, { this: CommandOutput }, makefunc.Utf8, bool_t);
-CommandOutput.prototype.set_float = procHacker.js("??$set@M@CommandOutput@@QEAAXPEBDM@Z", void_t, { this: CommandOutput }, makefunc.Utf8, float32_t);
+CommandOutput.prototype.set_float = function (k, v) {
+    if (this.type !== CommandOutputType.DataSet) return;
+    this.propertyBag.json.get(k).setValue(v);
+};
 CommandOutput.prototype.set_BlockPos = procHacker.js(
     "??$set@VBlockPos@@@CommandOutput@@QEAAXPEBDVBlockPos@@@Z",
     void_t,
@@ -1524,30 +1681,37 @@ CommandOutput.prototype.set_Vec3 = function (k, v) {
     });
 };
 
-(CommandOutput.prototype as any)._successNoMessage = procHacker.js("?success@CommandOutput@@QEAAXXZ", void_t, { this: CommandOutput });
 (CommandOutput.prototype as any)._success = procHacker.js(
-    "?success@CommandOutput@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@@Z",
+    "?success@CommandOutput@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@@Z",
     void_t,
     { this: CommandOutput },
-    CxxString,
-    CommandOutputParameterVector,
-);
-(CommandOutput.prototype as any)._error = procHacker.js(
-    "?error@CommandOutput@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@@Z",
-    void_t,
-    { this: CommandOutput },
-    CxxString,
+    CxxStringView,
     CommandOutputParameterVector,
 );
 (CommandOutput.prototype as any)._addMessage = procHacker.js(
-    "?addMessage@CommandOutput@@AEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@W4CommandOutputMessageType@@@Z",
+    "?addMessage@CommandOutput@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@W4CommandOutputMessageType@@@Z",
     void_t,
     { this: CommandOutput },
-    CxxString,
+    CxxStringView,
     CommandOutputParameterVector,
     int32_t,
 );
-CommandOutput.prototype[NativeType.dtor] = procHacker.js("??1CommandOutput@@QEAA@XZ", void_t, { this: CommandOutput });
+if ("??1CommandOutput@@QEAA@XZ" in proc) {
+    CommandOutput.prototype[NativeType.dtor] = procHacker.js("??1CommandOutput@@QEAA@XZ", void_t, { this: CommandOutput });
+} else {
+    // BDS 1.26.66.1 inlines this destructor in MinecraftCommands::executeCommand.
+    const destroyMessages = procHacker.js(
+        "??1?$vector@VCommandOutputMessage@@V?$allocator@VCommandOutputMessage@@@std@@@std@@QEAA@XZ",
+        void_t,
+        null,
+        CxxVector.make(CommandOutputMessage),
+    );
+    CommandOutput.prototype[NativeType.dtor] = function () {
+        destroyMessages(this.messages);
+        const bag = this.propertyBag;
+        if (bag !== null) vectorDeletingDestructor.deleteIt.call(bag);
+    };
+}
 
 CommandOutputSender.prototype._toJson = function () {
     return JsonValue.constructWith({ error: "REMOVED FUNCTION" });
@@ -1555,7 +1719,7 @@ CommandOutputSender.prototype._toJson = function () {
 CommandOutputSender.prototype.sendToAdmins = procHacker.js(
     "?sendToAdmins@CommandOutputSender@@QEAAXAEBVCommandOrigin@@AEBVCommandOutput@@W4CommandPermissionLevel@@@Z",
     void_t,
-    { this: MinecraftCommands },
+    { this: CommandOutputSender },
     CommandOrigin,
     CommandOutput,
     int32_t,
@@ -1574,10 +1738,11 @@ MinecraftCommands.getOutputType = procHacker.js("?getOutputType@MinecraftCommand
 CommandRegistry.abstract({
     enumValues: [CxxVector.make(CxxString), 0xc8],
     enums: [CxxVector.make(CommandRegistry.Enum), 0xe0], // accessed in CommandRegistry::addEnumValuesToExisting
-    enumLookup: [CxxMap.make(CxxString, uint32_t), 0x158], // assumed, enumValueLookup-0x10
+    enumLookup: [CxxMap.make(CxxString, uint32_t), 0x158], // maps enum names to indices in enums
     enumValueLookup: [CxxMap.make(CxxString, uint64_as_float_t), 0x168], // accessed in CommandRegistry::findEnumValue
     // commandSymbols: [CxxVector.make(CommandRegistry.Symbol), 0x170],
     signatures: [CxxMap.make(CxxString, CommandRegistry.Signature), 0x1b0], // accessed in CommandRegistry::findCommand
+    aliases: [CxxMap.make(CxxString, CxxString), 0x1d0],
     softEnums: [CxxVector.make(CommandRegistry.SoftEnum), 0x230], // accessed in CommandRegistry::addSoftEnum after `call CommandRegistry::addSoftEnumValues`
     softEnumLookup: [CxxMap.make(CxxString, uint32_t), 0x248], // accessed in CommandRegistry::addSoftEnum early part
 });
@@ -1605,18 +1770,6 @@ CommandRegistry.prototype.registerAlias = procHacker.js(
     CxxString,
     CxxString,
 );
-CommandRegistry.prototype.getCommandName = procHacker.js(
-    "?getCommandName@CommandRegistry@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV23@@Z",
-    CxxString,
-    { structureReturn: true, this: CommandRegistry },
-    CxxString,
-);
-CommandRegistry.prototype.findCommand = procHacker.js(
-    "?findCommand@CommandRegistry@@AEAAPEAUSignature@1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-    CommandRegistry.Signature,
-    { this: CommandRegistry },
-    CxxString,
-);
 CommandRegistry.prototype.addEnumValues = procHacker.js(
     "?addEnumValues@CommandRegistry@@QEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
     int32_t,
@@ -1639,6 +1792,16 @@ CommandRegistry.prototype.addSoftEnum = procHacker.js(
 );
 Command.prototype[NativeType.dtor] = vectorDeletingDestructor;
 
+const CommandRegistry$createCommand = procHacker.js(
+    "?createCommand@CommandRegistry@@AEBA?AV?$unique_ptr@VCommand@@U?$default_delete@VCommand@@@std@@@std@@AEBUParseToken@1@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
+    Command.ref(),
+    { this: CommandRegistry, structureReturn: true },
+    VoidPointer,
+    CommandOrigin,
+    int32_t,
+    VoidPointer,
+    VoidPointer,
+);
 CommandRegistry.Parser.prototype.constructWith = procHacker.js(
     "??0Parser@CommandRegistry@@QEAA@AEBV1@H@Z",
     void_t,
@@ -1653,17 +1816,15 @@ CommandRegistry.Parser.prototype.parseCommand = procHacker.js(
     { this: CommandRegistry.Parser },
     CxxString,
 );
-CommandRegistry.Parser.prototype.createCommand = procHacker.js(
-    "?createCommand@Parser@CommandRegistry@@QEAA?AV?$unique_ptr@VCommand@@U?$default_delete@VCommand@@@std@@@std@@AEBVCommandOrigin@@@Z",
-    Command.ref(),
-    { this: CommandRegistry.Parser, structureReturn: true },
-    CommandOrigin,
-);
-CommandRegistry.Parser.prototype.getErrorMessage = procHacker.js(
-    "?getErrorMessage@Parser@CommandRegistry@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-    CxxString,
-    { this: CommandRegistry.Parser },
-);
+CommandRegistry.Parser.prototype.createCommand = function (origin: CommandOrigin): Command | null {
+    const ptr = this as any as StaticPointer;
+    const root = ptr.getNullablePointer(0x78);
+    if (root === null) return null;
+    return CommandRegistry$createCommand.call(ptr.getPointerAs(CommandRegistry, 0x00), root, origin, ptr.getInt32(0xb8), ptr.add(0x80), ptr.add(0xa0));
+};
+CommandRegistry.Parser.prototype.getErrorMessage = function (): string {
+    return (this as any as StaticPointer).getCxxString(0x80);
+};
 CommandRegistry.Parser.prototype.getErrorParams = procHacker.js(
     "?getErrorParams@Parser@CommandRegistry@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
     CxxVectorToArray.make(CxxString),
@@ -1672,14 +1833,24 @@ CommandRegistry.Parser.prototype.getErrorParams = procHacker.js(
 
 Command.prototype.run = procHacker.js("?run@Command@@QEBAXAEBVCommandOrigin@@AEAVCommandOutput@@@Z", void_t, { this: Command }, CommandOrigin, CommandOutput);
 
-// CommandSoftEnumRegistry is a class with only one field, which is a pointer to CommandRegistry.
-// I can only find one member function so I am not sure if a dedicated class is needed.
-const CommandSoftEnumRegistry$updateSoftEnum = procHacker.js(
-    "?updateSoftEnum@CommandSoftEnumRegistry@@QEAAXW4SoftEnumUpdateType@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
+const CommandRegistry$addSoftEnumValues = procHacker.js(
+    "?addSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
     void_t,
-    null,
-    CommandRegistry.ref().ref(),
-    uint8_t,
+    { this: CommandRegistry },
+    CxxString,
+    CxxVectorToArray.make(CxxString),
+);
+const CommandRegistry$removeSoftEnumValues = procHacker.js(
+    "?removeSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
+    void_t,
+    { this: CommandRegistry },
+    CxxString,
+    CxxVectorToArray.make(CxxString),
+);
+const CommandRegistry$setSoftEnumValues = procHacker.js(
+    "?setSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
+    void_t,
+    { this: CommandRegistry },
     CxxString,
     CxxVectorToArray.make(CxxString),
 );

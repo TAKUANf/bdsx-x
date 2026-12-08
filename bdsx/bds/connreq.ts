@@ -1,16 +1,17 @@
 import { CommandParameterType } from "../commandparam";
 import { abstract } from "../common";
+import { StaticPointer } from "../core";
 import { CxxVector } from "../cxxvector";
 import { makefunc } from "../makefunc";
 import { mce } from "../mce";
 import { AbstractClass, nativeClass, NativeClass, nativeField } from "../nativeclass";
-import { bool_t, CxxString, int32_t, NativeType, uint8_t, void_t } from "../nativetype";
-import { proc } from "./symbols";
+import { bool_t, CxxString, int32_t, NativeType, uint8_t, uint32_t, void_t } from "../nativetype";
+import { procHacker } from "../prochacker";
 
 export enum JsonValueType {
     Null = 0,
-    Int32 = 1,
-    Int64 = 2,
+    Int32 = 1, // Json::intValue stores a signed 64-bit integer.
+    Int64 = 2, // Json::uintValue stores an unsigned 64-bit integer.
     Float64 = 3,
     String = 4,
     Boolean = 5,
@@ -47,7 +48,7 @@ export class JsonValue extends NativeClass {
             case "number":
                 if ((value | 0) === value) {
                     this.type = JsonValueType.Int32;
-                    this.setInt32(value);
+                    this.setInt64WithFloat(value);
                 } else {
                     this.type = JsonValueType.Float64;
                     this.setFloat64(value);
@@ -56,6 +57,12 @@ export class JsonValue extends NativeClass {
             case "object":
                 if (value === null) {
                     this.type = JsonValueType.Null;
+                } else if (Array.isArray(value)) {
+                    Json$Value$CtorWithType(this, JsonValueType.Array);
+                    for (let i = 0; i < value.length; i++) {
+                        // The non-const operator[] appends a null value at the index.
+                        Json$Value$GetByInt(this, i).setValue(value[i]);
+                    }
                 } else {
                     Json$Value$CtorWithType(this, JsonValueType.Object);
                     for (const [key, kv] of Object.entries(value)) {
@@ -187,9 +194,9 @@ export class JsonValue extends NativeClass {
             case JsonValueType.Null:
                 return null;
             case JsonValueType.Int32:
-                return this.getInt32();
-            case JsonValueType.Int64:
                 return this.getInt64AsFloat();
+            case JsonValueType.Int64:
+                return this.getUint64AsFloat();
             case JsonValueType.Float64:
                 return this.getFloat64();
             case JsonValueType.String: {
@@ -226,37 +233,68 @@ export class JsonValue extends NativeClass {
     }
 }
 
-const Json$Value$CtorWithType = makefunc.js(proc["??0Value@Json@@QEAA@W4ValueType@1@@Z"], JsonValue, null, JsonValue, int32_t);
-const Json$Value$CtorWithString = makefunc.js(
-    proc["??0Value@Json@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z"],
+const Json$Value$CtorWithType = procHacker.js("??0Value@Json@@QEAA@W4ValueType@1@@Z", JsonValue, null, JsonValue, int32_t);
+const Json$Value$CtorWithString = procHacker.js(
+    "??0Value@Json@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
     JsonValue,
     null,
     JsonValue,
     CxxString,
 );
-const Json$Value$GetByInt = makefunc.js(proc["??AValue@Json@@QEAAAEAV01@H@Z"], JsonValue, null, JsonValue, int32_t);
-const Json$Value$GetByString = makefunc.js(proc["??AValue@Json@@QEAAAEAV01@PEBD@Z"], JsonValue, null, JsonValue, makefunc.Utf8);
-const Json$Value$GetMemberNames = makefunc.js(
-    proc[
-        "?getMemberNames@Value@Json@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ"
-    ],
+const Json$Value$GetByInt = procHacker.js("??AValue@Json@@QEAAAEAV01@H@Z", JsonValue, null, JsonValue, int32_t);
+const Json$Value$GetByString = procHacker.js("??AValue@Json@@QEAAAEAV01@PEBD@Z", JsonValue, null, JsonValue, makefunc.Utf8);
+const Json$Value$GetMemberNames = procHacker.js(
+    "?getMemberNames@Value@Json@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
     CxxVector.make(CxxString),
     { this: JsonValue, structureReturn: true },
 );
-const Json$Value$_resolveReference = makefunc.js(proc["?_resolveReference@Value@Json@@AEAAAEAV12@PEBD@Z"], JsonValue, null, JsonValue, makefunc.Utf8);
-JsonValue.prototype.isMember = makefunc.js(
-    proc["?isMember@Value@Json@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z"],
+const Json$Value$_resolveReference = procHacker.js("?_resolveReference@Value@Json@@AEAAAEAV12@PEBD@Z", JsonValue, null, JsonValue, makefunc.Utf8);
+JsonValue.prototype.isMember = procHacker.js(
+    "?isMember@Value@Json@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
     bool_t,
     { this: JsonValue },
     CxxString,
 );
-JsonValue.prototype.size = makefunc.js(proc["?size@Value@Json@@QEBAIXZ"], int32_t, { this: JsonValue });
-JsonValue.prototype[NativeType.dtor] = makefunc.js(proc["??1Value@Json@@QEAA@XZ"], void_t, { this: JsonValue });
+JsonValue.prototype.size = procHacker.js("?size@Value@Json@@QEBAIXZ", uint32_t, { this: JsonValue });
+JsonValue.prototype[NativeType.dtor] = procHacker.js("??1Value@Json@@QEAA@XZ", void_t, { this: JsonValue });
+JsonValue.prototype[NativeType.ctor_copy] = function (from: JsonValue): void {
+    // Json::Value's copy constructor is not bound, and `type` is the only declared field, so the value is copied
+    // through the bound functions: strings and containers are rebuilt, the other types keep their 16 bytes.
+    switch (from.type) {
+        case JsonValueType.String:
+            Json$Value$CtorWithString(this, from.value());
+            break;
+        case JsonValueType.Array: {
+            Json$Value$CtorWithType(this, JsonValueType.Array);
+            const n = from.size();
+            for (let i = 0; i < n; i++) {
+                // The non-const operator[] appends a null value at the index.
+                Json$Value$GetByInt(this, i)[NativeType.ctor_copy](Json$Value$GetByInt(from, i));
+            }
+            break;
+        }
+        case JsonValueType.Object:
+            Json$Value$CtorWithType(this, JsonValueType.Object);
+            for (const key of from.getMemberNames()) {
+                Json$Value$_resolveReference(this, key)[NativeType.ctor_copy](Json$Value$GetByString(from, key));
+            }
+            break;
+        default:
+            (this as any as StaticPointer).copyFrom(from as any as StaticPointer, 0x10);
+            break;
+    }
+};
 
+/**
+ * The identity of a player. On BDS 1.26 it is the server's PlayerAuthenticationInfo: logins carry a signed token
+ * instead of a certificate chain.
+ */
 @nativeClass(null)
 export class Certificate extends AbstractClass {
-    @nativeField(JsonValue, 0x50)
-    json: JsonValue;
+    /** @deprecated there is no certificate JSON on BDS 1.26; use getXuid(), getIdentityName() and getIdentity() */
+    get json(): JsonValue {
+        throw Error("There is no certificate JSON on this version; use getXuid(), getIdentityName() and getIdentity()");
+    }
 
     getXuid(b?: boolean): string {
         abstract();
@@ -284,20 +322,18 @@ export class ConnectionRequest extends AbstractClass {
     get cert(): Certificate {
         return this.getCertificate();
     }
-    @nativeField(Certificate.ref(), 0x10)
-    something: Certificate;
-
     /**
-     * it's possible to return null if before packet processing
+     * The identity the server accepted for this request.
+     * It is null until the server has validated the request (in packetRaw and packetBefore of the Login packet),
+     * and when the server rejected it.
      */
     getCertificate(): Certificate {
         abstract();
     }
 
     getJson(): JsonValue | null {
-        const ptr = this.something;
-        if (ptr === null) return null;
-        return ptr.json;
+        if (!this.getBoolean(0x88)) return null; // std::optional<WebToken> mRawToken at +0x08, _Has_value at +0x88
+        return this.addAs(JsonValue, 0x58); // WebToken::mDataInfo at +0x08 + 0x50 = +0x58
     }
     getJsonValue(): {
         AnimatedImageData: {

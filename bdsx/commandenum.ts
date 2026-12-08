@@ -1,5 +1,5 @@
 import * as colors from "colors";
-import { CommandRegistry, SoftEnumUpdateType } from "./bds/command";
+import { Command, CommandRegistry, SoftEnumUpdateType } from "./bds/command";
 import { CommandOrigin } from "./bds/commandorigin";
 import { type_id } from "./bds/typeid";
 import { capi } from "./capi";
@@ -42,14 +42,16 @@ abstract class CommandEnumBase<BaseType, NewType> extends CommandMappedValue<Bas
         this.nameUtf8 = capi.permaUtf8(this.name);
     }
 
-    getParser(): VoidPointer {
-        return new VoidPointer();
-    }
+    abstract getParser(): VoidPointer;
 }
 
 export abstract class CommandEnum<V> extends CommandEnumBase<EnumResult, V> {
     constructor(symbol: string, name?: string) {
         super(EnumResult, symbol, name || symbol);
+    }
+
+    getParser(): VoidPointer {
+        return CommandRawEnum.getInstance(this.name).getParser();
     }
 }
 
@@ -61,7 +63,6 @@ export class CommandRawEnum extends CommandEnum<string | number> {
     private static readonly all = new Map<string, CommandRawEnum>();
 
     private enumIndex = -1;
-    private idRegistered = false;
     private parserType: commandParser.Type = commandParser.Type.Int;
 
     public isBuiltInEnum = false;
@@ -76,12 +77,10 @@ export class CommandRawEnum extends CommandEnum<string | number> {
     private _update(): boolean {
         if (this.enumIndex !== -1) return true; // already hooked
         const registry = bedrockServer.commandRegistry;
-        const enumIdex = registry.enumLookup.get(this.name);
-        if (enumIdex === null) return false;
-        this.enumIndex = enumIdex;
-
-        const enumobj = registry.enums.get(this.enumIndex)!;
-        this.parserType = commandParser.getType(enumobj.parser);
+        const enumIndex = registry.enumLookup.get(this.name);
+        if (enumIndex === null) return false;
+        const enumobj = registry.enums.get(enumIndex)!;
+        const parserType = commandParser.getType(enumobj.parser);
 
         // hook the enum parser, provides extra information.
         const original = makefunc.js(
@@ -93,10 +92,10 @@ export class CommandRawEnum extends CommandEnum<string | number> {
             StaticPointer,
             CommandOrigin,
             int32_t,
-            CxxString,
+            StaticPointer,
             CxxVector.make(CxxString),
         );
-        enumobj.parser = makefunc.np(
+        const hooked = makefunc.np(
             (registry, storage, tokenPtr, origin, version, error, errorParams) => {
                 const ret = original(registry, storage, tokenPtr, origin, version, error, errorParams);
 
@@ -111,21 +110,28 @@ export class CommandRawEnum extends CommandEnum<string | number> {
             CommandRegistry,
             EnumResult,
             StaticPointer,
-            CommandOrigin.ref(),
+            CommandOrigin,
             int32_t,
-            CxxString,
+            StaticPointer,
             CxxVector.make(CxxString),
         );
+        // addEnumValues returns a grammar symbol. The row holds the native parameter type ID.
+        type_id.register(CommandRegistry, this, enumobj.tid.id);
+        enumobj.parser = hooked;
+        this.parserType = parserType;
+        this.enumIndex = enumIndex;
         return true;
+    }
+
+    getParser(): VoidPointer {
+        if (!this._update()) throw Error(`enum parser is not registered (name=${this.name})`);
+        // registerOverloadInternal preserves the explicit override for string-backed hard enums.
+        return bedrockServer.commandRegistry.enums.get(this.enumIndex).parser;
     }
 
     addValues(values: string[]): void {
         const registry = bedrockServer.commandRegistry;
-        const id = registry.addEnumValues(this.name, values);
-        if (!this.idRegistered) {
-            this.idRegistered = true;
-            type_id.register(CommandRegistry, this, id);
-        }
+        registry.addEnumValues(this.name, values);
         if (!this._update()) {
             throw Error(`enum parser is not generated (name=${this.name})`);
         }
@@ -199,6 +205,7 @@ class CommandMappedEnum<V extends string | number | symbol> extends CommandEnum<
 
         this.raw = CommandRawEnum.getInstance(this.name);
         this.raw.addValues(keys);
+        type_id.clone(CommandRegistry, this.raw, this);
         if (this.raw.isBuiltInEnum) {
             console.error(colors.yellow(`Warning, built-in enum is extended(name = ${this.name})`));
         }
@@ -257,10 +264,9 @@ export class CommandSoftEnum extends CommandEnumBase<CxxString, string> {
         this.enumIndex = registry.softEnumLookup.get(this.name) ?? -1;
         if (this.enumIndex === -1) {
             registry.addSoftEnum(this.name, []);
-            registry.softEnumLookup.get(this.name);
             this.enumIndex = registry.softEnumLookup.get(this.name) ?? -1;
         }
-        // No type id should be registered, it is the type of string
+        type_id.clone(CommandRegistry, CxxString, this);
     }
 
     protected updateValues(mode: SoftEnumUpdateType, values: string[]): void {
@@ -329,5 +335,6 @@ export class CommandSoftEnum extends CommandEnumBase<CxxString, string> {
 
 events.serverOpen.on(() => {
     // To hook parseEnum<class CommandBlockName>; for Command.Block
-    CommandRawEnum.getInstance("Block");
+    const block = CommandRawEnum.getInstance("Block");
+    if (block.isBuiltInEnum) type_id.clone(CommandRegistry, block, Command.Block);
 });

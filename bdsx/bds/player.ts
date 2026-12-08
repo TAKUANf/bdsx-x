@@ -1,4 +1,5 @@
 import { abstract, BuildPlatform, Direction, VectorXYZ } from "../common";
+import { mangle } from "../mangle";
 import { mce } from "../mce";
 import { bool_t, float32_t } from "../nativetype";
 import { HasStorage, Storage } from "../storage";
@@ -509,6 +510,11 @@ export class Player extends Mob implements HasStorage {
         abstract();
     }
 
+    /**
+     * Selects a hotbar slot and sends a MobEquipmentPacket for the change.
+     * @param slot hotbar slot, 0 to 8; other slots are not selected
+     * @returns the item in the slot, or an empty item if the slot was not selected
+     */
     setSelectedSlot(slot: number): ItemStack {
         abstract();
     }
@@ -536,10 +542,6 @@ export class Player extends Mob implements HasStorage {
     }
 
     isUsingItem(): boolean {
-        abstract();
-    }
-
-    hasDimension(): boolean {
         abstract();
     }
 
@@ -995,6 +997,8 @@ export class Player extends Mob implements HasStorage {
     }
 }
 
+// CommandSelector.make reads the decorated type symbol before implements defines Player's fields.
+mangle.update(Player);
 export const ServerPlayer = Player; // Player is always ServerPlayer on the server software.
 export type ServerPlayer = Player;
 
@@ -1109,6 +1113,7 @@ export const PlayerListEntry = _PlayerListEntry;
 export type PlayerListEntry = _PlayerListEntry;
 
 export enum InputMode {
+    Undefined = 0,
     Mouse = 1,
     Touch = 2,
     GamePad = 3,

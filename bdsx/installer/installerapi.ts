@@ -1,14 +1,17 @@
-import * as child_process from "child_process";
 import * as colors from "colors";
+import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { fsutil } from "../fsutil";
 import { spropsUtil } from "../serverproperties";
 import * as BDS_VERSION_DEFAULT from "../version-bds.json";
 import * as BDSX_CORE_VERSION_DEFAULT from "../version-bdsx.json";
+import { generateCache } from "./generatecache";
 import { BDSInstaller, InstallItem } from "./installercls";
+import { packSymbols } from "./packsymbols";
 
-const BDS_LINK_DEFAULT = "https://minecraft.azureedge.net/bin-win/bedrock-server-%BDS_VERSION%.zip";
-const BDSX_CORE_LINK_DEFAULT = "https://github.com/bdsx/bdsx-core/releases/download/%BDSX_CORE_VERSION%/bdsx-core-%BDSX_CORE_VERSION%.zip";
+const BDS_LINK_DEFAULT = "https://www.minecraft.net/bedrockdedicatedserver/bin-win/bedrock-server-%BDS_VERSION%.zip";
+const BDSX_CORE_LINK_DEFAULT = "https://github.com/TAKUANf/bdsx-x-core/releases/download/%BDSX_CORE_VERSION%/bdsx-core-%BDSX_CORE_VERSION%.zip";
 const PDBCACHE_LINK_DEFAULT = "https://github.com/bdsx/pdbcache/releases/download/%BDS_VERSION%/pdbcache.zip";
 
 const BDS_VERSION = process.env.BDSX_BDS_VERSION || BDS_VERSION_DEFAULT;
@@ -30,6 +33,47 @@ function replaceVariable(str: string): string {
                 return match;
         }
     });
+}
+
+/**
+ * SHA-256 of the core archives released at https://github.com/TAKUANf/bdsx-x-core. The installer does not unpack an
+ * archive of a listed version that has another hash. A version that is not listed (set with BDSX_CORE_VERSION) is installed without this check.
+ */
+const BDSX_CORE_SHA256: Record<string, string | undefined> = {
+    "2.0.1": "41f74be497e83ceec49a7a16210242b372677b3b6df4407e07e75832939bc2d5",
+};
+
+const VCRUNTIME_COPY = "VCRUNTIME140_1_.dll";
+
+/**
+ * The core's VCRUNTIME140_1.dll takes the place of the Visual C++ runtime of that name in the server folder and
+ * passes the runtime's own functions on to VCRUNTIME140_1_.dll: the runtime itself under another name. The project
+ * has that file in its bedrock_server folder. Where it is missing (a server folder elsewhere, a deleted file), this
+ * copies the runtime from the system.
+ */
+async function ensureVcRuntime(bdsPath: string): Promise<void> {
+    const dest = path.join(bdsPath, VCRUNTIME_COPY);
+    if (await fsutil.exists(dest)) return;
+
+    let source: string;
+    if (process.platform === "win32") {
+        const root = process.env.SystemRoot || process.env.windir || "C:\\Windows";
+        // a 32-bit node.js reaches the 64-bit system folder as Sysnative
+        source = path.join(root, process.arch === "ia32" ? "Sysnative" : "System32", "vcruntime140_1.dll");
+    } else {
+        const prefix = process.env.WINEPREFIX || path.join(os.homedir(), ".wine");
+        source = path.join(prefix, "drive_c", "windows", "system32", "vcruntime140_1.dll");
+    }
+    try {
+        await fs.promises.copyFile(source, dest);
+        console.log(`bdsx-core: ${VCRUNTIME_COPY} copied from ${source}`);
+    } catch (err) {
+        throw new InstallItem.Report(
+            `bdsx-core: The Visual C++ runtime was not found at ${source}\n` +
+                `Install the Microsoft Visual C++ Redistributable (x64), https://aka.ms/vs/17/release/vc_redist.x64.exe, and run the installation again.\n` +
+                `(The server needs a copy of vcruntime140_1.dll named ${VCRUNTIME_COPY} next to bedrock_server.exe.)`,
+        );
+    }
 }
 
 const KEEPS_FILES = new Set([`whitelist.json`, `allowlist.json`, `valid_known_packs.json`, `server.properties`, `permissions.json`]);
@@ -57,14 +101,24 @@ const pdbcache = new InstallItem({
     async fallback(installer, statusCode) {
         if (statusCode !== 404) return;
         console.error(colors.yellow(`pdbcache-${BDS_VERSION} does not exist on the server`));
-        console.error(colors.yellow("Generate through pdbcachegen.exe"));
-        const pdbcachegen = path.join(installer.bdsPath, "pdbcachegen.exe");
         const pdbcachebin = path.join(installer.bdsPath, "pdbcache.bin");
         const bedrockserver = path.join(installer.bdsPath, "bedrock_server.exe");
-        const res = child_process.spawnSync(pdbcachegen, [bedrockserver, pdbcachebin], { stdio: "inherit" });
-        if (res.status !== 0) throw new InstallItem.Report(`Failed to generate pdbcache`);
-
-        await installer.gitPublish(this, "pdbcache.bin", installer.bdsPath, "pdbcache.zip");
+        let result: "generated" | "reused";
+        try {
+            result = await generateCache(bedrockserver, pdbcachebin);
+        } catch (err) {
+            if (BDS_VERSION !== "1.26.66.1") throw new InstallItem.Report(`Failed to generate pdbcache: ${err.message}`);
+            const bundled = path.join(__dirname, "symbols", "1.26.66.1-win-x64.json");
+            try {
+                const count = await packSymbols(bundled, bedrockserver, pdbcachebin);
+                console.log(`Installed bundled partial pdbcache (${count} names) for BDS ${BDS_VERSION}`);
+            } catch (packError) {
+                throw new InstallItem.Report(`Failed to generate pdbcache: ${err.message}\nBundled symbol manifest: ${packError.message}`);
+            }
+            return false;
+        }
+        if (result === "generated") await installer.gitPublish(this, "pdbcache.bin", installer.bdsPath, "pdbcache.zip");
+        else console.log("Reusing local pdbcache with matching executable MD5 and indexed main");
         return false;
     },
 });
@@ -105,10 +159,17 @@ const bdsxCore = new InstallItem({
     name: "bdsx-core",
     version: BDSX_CORE_VERSION,
     url: BDSX_CORE_LINK,
+    sha256: BDSX_CORE_SHA256[BDSX_CORE_VERSION],
     targetPath: ".",
     key: "bdsxCoreVersion",
-    keyFile: "VCRUNTIME140_1.dll",
-    oldFiles: ["mods", "Chakra.pdb"],
+    // bdsx_core.dll came with core 2.0.0: the folder of a core 1.x has none and is always updated.
+    keyFile: "bdsx_core.dll",
+    // The last two are what a core 1.x (ChakraCore) left.
+    oldFiles: ["mods", "Chakra.pdb", "ChakraCore.dll", "VCRUNTIME140_1.pdb"],
+    async preinstall(installer) {
+        // before the download, which is pointless without the runtime
+        await ensureVcRuntime(installer.bdsPath);
+    },
     async fallback(installer, statusCode) {
         if (statusCode !== 404) return;
         console.error(colors.yellow(`bdsx-core-${BDSX_CORE_VERSION} does not exist on the server`));
@@ -131,7 +192,15 @@ export async function installBDS(bdsPath: string, opts: BDSInstaller.Options): P
     try {
         await bds.install(installer);
         await bdsxCore.install(installer);
-        await pdbcache.install(installer);
+        await ensureVcRuntime(bdsPath);
+        const manifest = process.env.BDSX_SYMBOL_MANIFEST;
+        if (manifest) {
+            const count = await packSymbols(manifest, path.join(bdsPath, "bedrock_server.exe"), path.join(bdsPath, "pdbcache.bin"));
+            installer.info.pdbcacheVersion = BDS_VERSION;
+            console.log(`Installed ${count} local symbol names for BDS ${BDS_VERSION}`);
+        } else {
+            await pdbcache.install(installer);
+        }
         await installer.info.save();
         return true;
     } catch (err) {

@@ -308,10 +308,10 @@ export class LevelData extends NativeClass {
 export class ActorFactory extends NativeClass {}
 
 export namespace JsonUtil {
-    /** @param name only accepts format like "minecraft:wool" */
-    export function getBlockLegacy(name: BlockId): BlockLegacy;
-    export function getBlockLegacy(name: string): BlockLegacy;
-    export function getBlockLegacy(name: BlockId | string): BlockLegacy {
+    /** Looks up a namespaced block ID and returns null if it is absent from the registry. */
+    export function getBlockLegacy(name: BlockId): BlockLegacy | null;
+    export function getBlockLegacy(name: string): BlockLegacy | null;
+    export function getBlockLegacy(name: BlockId | string): BlockLegacy | null {
         abstract();
     }
 }
@@ -320,7 +320,7 @@ export class BlockPalette extends NativeClass {
     /**
      * @deprecated use {@link JsonUtil.getBlockLegacy}
      */
-    getBlockLegacy(name: BlockId | string): BlockLegacy {
+    getBlockLegacy(name: BlockId | string): BlockLegacy | null {
         return JsonUtil.getBlockLegacy(name);
     }
 

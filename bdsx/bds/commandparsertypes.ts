@@ -25,10 +25,11 @@ import { type_id } from "./typeid";
 /**
  * types for the command parameter parser
  */
-const types = [
+const typesWithTypeIdPtr = [
     int32_t,
     float32_t,
     CxxString,
+    bool_t,
     ActorWildcardCommandSelector,
     ActorCommandSelector,
     PlayerCommandSelector,
@@ -39,26 +40,22 @@ const types = [
     CommandPositionFloat,
     CommandRawText,
     CommandWildcardInt,
+    CommandIntegerRange,
     // CommandOperator,
     JsonValue,
-    Command.MobEffect,
-];
-const typesWithTypeIdPtr = [
-    bool_t,
-    CommandIntegerRange,
     CommandItem,
     // Command.Block,
+    Command.MobEffect,
     Command.ActorDefinitionIdentifier,
 ];
 
 const symbols = new CommandSymbols();
-symbols.addParserSymbols(types);
-symbols.addParserSymbols(typesWithTypeIdPtr);
+symbols.addParseRuleSymbols(typesWithTypeIdPtr);
 symbols.addCounterSymbol(CommandRegistry);
-symbols.addTypeIdFnSymbols(CommandRegistry, types);
 symbols.addTypeIdPtrSymbols(CommandRegistry, typesWithTypeIdPtr);
-type_id.load(symbols);
+const publishTypeIds = type_id.prepareLoad(symbols);
 commandParser.load(symbols);
+publishTypeIds();
 type_id.clone(CommandRegistry, ActorWildcardCommandSelector, PlayerWildcardCommandSelector);
-commandParser.set(PlayerWildcardCommandSelector, commandParser.get(ActorWildcardCommandSelector)!);
+commandParser.setParseRule(PlayerWildcardCommandSelector, commandParser.getParseRule(ActorWildcardCommandSelector)!);
 commandParser.set(Command.Block, asmcode.returnZero);

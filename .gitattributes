@@ -1,1 +1,4 @@
 *.sh text eol=lf
+*.bat text eol=crlf
+# downloaded on its own, so it is stored with the line ends cmd.exe needs
+installer.bat -text

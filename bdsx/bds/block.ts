@@ -11,7 +11,7 @@ import type { CommandName } from "./commandname";
 import type { Dimension } from "./dimension";
 import { HashedString } from "./hashedstring";
 import type { Container, ItemStack, ItemStackBase } from "./inventory";
-import { CompoundTag, NBT } from "./nbt";
+import { CompoundTag, IntTag, NBT } from "./nbt";
 import type { BlockActorDataPacket } from "./packets";
 import type { Player, ServerPlayer } from "./player";
 
@@ -27,10 +27,13 @@ export class BlockLegacy extends NativeClass {
 
     getCommandName(): string {
         const names = this.getCommandNames2();
-        const name = names.get(0).name;
-        names.destruct();
-        if (name === null) throw Error(`block has not any names`);
-        return name;
+        try {
+            const name = names.get(0)?.name;
+            if (name == null) throw Error("Block has no command names");
+            return name;
+        } finally {
+            names.destruct();
+        }
     }
     /**
      * @deprecated Use `this.getCommandNames2()` instead
@@ -79,7 +82,9 @@ export class BlockLegacy extends NativeClass {
         abstract();
     }
     getDefaultState(): Block {
-        abstract();
+        const state = this.getNullablePointerAs(Block, 0x240);
+        if (state === null) throw Error("Block type has no default state");
+        return state;
     }
 
     /**
@@ -107,12 +112,14 @@ export class BlockLegacy extends NativeClass {
         return this.getDefaultState().getDestroySpeed();
     }
 }
+export const BlockType = BlockLegacy;
+export type BlockType = BlockLegacy;
 
 @nativeClass(null)
 export class Block extends NativeClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
-    @nativeField(BlockLegacy.ref(), 0x30) // accessed in Block::getVariant
+    @nativeField(BlockLegacy.ref(), 0x68) // Block::mBlockType at +0x68 in 1.26
     blockLegacy: BlockLegacy;
 
     /**
@@ -251,11 +258,11 @@ enum BlockUpdateFlags {
 export class BlockSource extends NativeClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
-    @nativeField(VoidPointer)
-    ownerThreadID: VoidPointer;
-    @nativeField(bool_t)
+    @nativeField(uint32_t, 0x08)
+    ownerThreadID: uint32_t;
+    @nativeField(bool_t, 0x0c)
     allowUnpopulatedChunks: bool_t;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x0d)
     publicSource: bool_t;
 
     protected _setBlock(x: number, y: number, z: number, block: Block, updateFlags: number, actor: Actor | null): boolean {
@@ -472,9 +479,9 @@ export enum PistonAction {
     Retract = 3,
 }
 
-@nativeClass(0xe0)
+@nativeClass(0x160)
 export class PistonBlockActor extends NativeClass {
-    @nativeField(int8_t, 0xd7)
+    @nativeField(int8_t, 0x107)
     action: PistonAction;
 
     getPosition(): BlockPos {
@@ -490,10 +497,27 @@ export class PistonBlockActor extends NativeClass {
     }
 }
 
+function isWaterName(name: string): boolean {
+    return name === "minecraft:water" || name === "minecraft:flowing_water";
+}
+
+function isLiquidName(name: string): boolean {
+    return isWaterName(name) || name === "minecraft:lava" || name === "minecraft:flowing_lava";
+}
+
+function getLiquidDepth(block: Block): number {
+    const states = block.getSerializationId().get("states");
+    const depth = states instanceof CompoundTag ? states.get("liquid_depth") : null;
+    if (!(depth instanceof IntTag) || depth.data < 0 || depth.data > 15) {
+        throw Error("Liquid block requires an integer liquid_depth state from 0 to 15");
+    }
+    return depth.data;
+}
+
 @nativeClass(null)
 export class BlockUtils extends NativeClass {
     static isDownwardFlowingLiquid(block: Block): boolean {
-        abstract();
+        return isLiquidName(block.getName()) && (getLiquidDepth(block) & 8) !== 0;
     }
 
     static isBeehiveBlock(block: BlockLegacy): boolean {
@@ -501,11 +525,17 @@ export class BlockUtils extends NativeClass {
     }
 
     static isWaterSource(block: Block): boolean {
-        abstract();
+        return isWaterName(block.getName()) && getLiquidDepth(block) === 0;
     }
 
     static isFullFlowingLiquid(block: Block): boolean {
-        abstract();
+        return isLiquidName(block.getName()) && BlockUtils._isFullFlowingLiquid(block);
+    }
+
+    /** A source (liquid_depth 0) or a falling liquid (liquid_depth 8 and above) fills the whole block. */
+    private static _isFullFlowingLiquid(block: Block): boolean {
+        const depth = getLiquidDepth(block);
+        return depth === 0 || depth >= 8;
     }
 
     static allowsNetherVegetation(block: BlockLegacy): boolean {
@@ -517,11 +547,19 @@ export class BlockUtils extends NativeClass {
     }
 
     static isLiquidSource(block: Block): boolean {
-        abstract();
+        return isLiquidName(block.getName()) && getLiquidDepth(block) === 0;
     }
 
+    /**
+     * World height of the liquid surface in the block: blockPos.y + 1 minus one ninth per liquid_depth level.
+     * Falling liquid (liquid_depth 8 and above) and blocks that are not liquids reach the top of the block.
+     */
     static getLiquidBlockHeight(block: Block, blockPos: BlockPos): number {
-        abstract();
+        // float32 arithmetic of LiquidBlock::getHeightFromDepth: ((depth < 8 ? depth : 0) + 1) * (1/9)
+        const depth = isLiquidName(block.getName()) ? getLiquidDepth(block) : 0;
+        const ninth = Math.fround(1 / 9);
+        const height = Math.fround((depth < 8 ? depth + 1 : 1) * ninth);
+        return Math.fround(Math.fround(blockPos.y + 1) - Math.fround(height - ninth));
     }
 
     static canGrowTreeWithBeehive(block: Block): boolean {

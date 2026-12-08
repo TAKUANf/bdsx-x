@@ -49,8 +49,14 @@ export namespace RakNet {
         @nativeField(VoidPointer)
         vftable: VoidPointer;
 
-        GetSystemAddressFromIndex(idx: number): SystemAddress {
+        GetGUIDFromIndex(idx: number): RakNetGUID {
             abstract();
+        }
+        GetSystemAddressFromGuid(guid: RakNetGUID): SystemAddress {
+            abstract();
+        }
+        GetSystemAddressFromIndex(idx: number): SystemAddress {
+            return this.GetSystemAddressFromGuid(this.GetGUIDFromIndex(idx));
         }
         GetAveragePing(address: RakNet.AddressOrGUID): number {
             abstract();
@@ -92,11 +98,18 @@ export namespace RakNet {
         makefunc.Buffer,
         int32_t,
     );
-    RakPeer.prototype.GetSystemAddressFromIndex = procHacker.jsv(
+    RakPeer.prototype.GetGUIDFromIndex = procHacker.jsv(
         "??_7RakPeer@RakNet@@6BRakPeerInterface@1@@",
-        "?GetSystemAddressFromIndex@RakPeer@RakNet@@UEAA?AUSystemAddress@2@I@Z",
-        RakNet.SystemAddress,
+        "?GetGUIDFromIndex@RakPeer@RakNet@@UEAA?AURakNetGUID@2@I@Z",
+        RakNet.RakNetGUID,
         { this: RakNet.RakPeer, structureReturn: true },
         int32_t,
+    );
+    RakPeer.prototype.GetSystemAddressFromGuid = procHacker.jsv(
+        "??_7RakPeer@RakNet@@6BRakPeerInterface@1@@",
+        "?GetSystemAddressFromGuid@RakPeer@RakNet@@UEBA?AUSystemAddress@2@URakNetGUID@2@@Z",
+        RakNet.SystemAddress,
+        { this: RakNet.RakPeer, structureReturn: true },
+        RakNet.RakNetGUID,
     );
 }

@@ -1,12 +1,15 @@
 import { abstract } from "../common";
 import { nativeClass, NativeClass, nativeField, NativeStruct } from "../nativeclass";
-import { bool_t, float32_t, int32_t } from "../nativetype";
+import { bool_t, float32_t, int32_t, uint8_t } from "../nativetype";
 
 export enum GameRuleId {
+    Invalid = -1,
     CommandBlockOutput,
     DoDaylightCycle,
     DoEntityDrops,
     DoFireTick,
+    RecipesUnlock,
+    DoLimitedCrafting,
     DoMobLoot,
     DoMobSpawning,
     DoTileDrops,
@@ -18,6 +21,9 @@ export enum GameRuleId {
     MobGriefing,
     Pvp,
     ShowCoordinates,
+    PlayerWaypoints,
+    LocatorBarDeprecated,
+    ShowDaysPlayed,
     NaturalRegeneration,
     TntExplodes,
     SendCommandFeedback,
@@ -33,17 +39,28 @@ export enum GameRuleId {
     FreezeDamage,
     RespawnBlocksExplode,
     ShowBorderEffect,
+    ShowRecipeMessages,
+    PlayerSleepingPercentage,
+    ProjectilesCanBreakBlocks,
+    TntExplosionDropDecay,
+    GlobalMute,
+    AllowDestructiveObjects,
+    AllowMobs,
+    CodeBuilder,
+    EduCloudSave,
 }
 
 export class GameRules extends NativeClass {
-    getRule(id: GameRuleId): GameRule {
+    getRule(id: GameRuleId): GameRule | null {
         abstract();
     }
     hasRule(id: GameRuleId): boolean {
-        abstract();
+        return this.getRule(id) !== null;
     }
     setRule(id: GameRuleId, value: boolean | number, type?: GameRule.Type): void {
-        this.getRule(id).setValue(value, type);
+        const rule = this.getRule(id);
+        if (rule === null) throw RangeError(`Unknown game rule ID ${id}`);
+        rule.setValue(value, type);
     }
     nameToGameRuleIndex(name: string): number {
         abstract();
@@ -60,25 +77,28 @@ export class GameRule extends NativeClass {
     value: GameRule.Value;
 
     getBool(): boolean {
-        abstract();
+        return this.value.activeType === GameRule.Type.Bool && this.value.boolVal;
     }
     getInt(): number {
-        abstract();
+        return this.value.activeType === GameRule.Type.Int ? this.value.intVal : 0;
     }
     getFloat(): number {
-        abstract();
+        return this.value.activeType === GameRule.Type.Float ? this.value.floatVal : 0;
     }
     setBool(value: boolean): void {
         this.type = GameRule.Type.Bool;
         this.value.boolVal = value;
+        this.value.activeType = GameRule.Type.Bool;
     }
     setInt(value: number): void {
         this.type = GameRule.Type.Int;
         this.value.intVal = value;
+        this.value.activeType = GameRule.Type.Int;
     }
     setFloat(value: number): void {
         this.type = GameRule.Type.Float;
         this.value.floatVal = value;
+        this.value.activeType = GameRule.Type.Float;
     }
     getValue(): boolean | number | undefined {
         switch (this.type) {
@@ -128,7 +148,7 @@ export namespace GameRule {
         Float,
     }
 
-    @nativeClass()
+    @nativeClass(8)
     export class Value extends NativeStruct {
         @nativeField(bool_t, { ghost: true })
         boolVal: bool_t;
@@ -136,5 +156,13 @@ export namespace GameRule {
         intVal: int32_t;
         @nativeField(float32_t)
         floatVal: float32_t;
+        @nativeField(uint8_t)
+        activeType: Type;
     }
 }
+
+GameRule.abstract({
+    shouldSave: bool_t,
+    type: uint8_t,
+    value: [GameRule.Value, 0x04],
+});

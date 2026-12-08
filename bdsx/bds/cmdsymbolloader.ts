@@ -19,6 +19,8 @@ export class CommandSymbols {
 
     private readonly parserSymbols: string[] = [];
     private readonly parserTypes: Type<any>[] = [];
+    private readonly parseRuleSymbols: string[] = [];
+    private readonly parseRuleTypes: Type<any>[] = [];
     private readonly counterBases: Type<any>[] = [];
     private readonly typeForIds = new Map<Type<any>, TypeIdSymbols>();
 
@@ -70,6 +72,19 @@ export class CommandSymbols {
         }
     }
 
+    addParseRuleSymbols(types: Type<any>[]): void {
+        this.parseRuleTypes.push(...types);
+        for (const type of types) {
+            this.parseRuleSymbols.push(`?rule@?1??instance@?$ParseRuleFor@${type.symbol}@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A`);
+        }
+    }
+
+    *iterateTypeIdRequests(): IterableIterator<[Type<any>, Set<Type<any>>]> {
+        for (const [base, symbols] of this.typeForIds) {
+            yield [base, new Set([...symbols.fnTypes, ...symbols.ptrTypes])];
+        }
+    }
+
     *iterateTypeIdFns(base: Type<any>): IterableIterator<[Type<any>, NativePointer]> {
         const symbols = this.typeForIds.get(base);
         if (symbols == null) return;
@@ -112,6 +127,13 @@ export class CommandSymbols {
             const symbol = this.parserSymbols[i];
             const addr = proc[symbol];
             yield [this.parserTypes[i], addr];
+        }
+    }
+    *iterateParseRules(): IterableIterator<[Type<any>, NativePointer]> {
+        for (let i = 0; i < this.parseRuleTypes.length; i++) {
+            const symbol = this.parseRuleSymbols[i];
+            const addr = proc[symbol];
+            yield [this.parseRuleTypes[i], addr];
         }
     }
 }

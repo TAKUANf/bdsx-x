@@ -1,5 +1,5 @@
 import { abstract } from "../common";
-import { VoidPointer } from "../core";
+import { StaticPointer, VoidPointer } from "../core";
 import { nativeClass, NativeClass, nativeField } from "../nativeclass";
 import { float32_t, int16_t, int32_t, void_t } from "../nativetype";
 import { procHacker } from "../prochacker";
@@ -9,6 +9,7 @@ import { BlockPos, ChunkPos, Vec3 } from "./blockpos";
 import { ChunkSource, LevelChunk } from "./chunk";
 import { HashedStringToString } from "./hashedstring";
 import type { Player } from "./player";
+import { proc } from "./symbols";
 
 @nativeClass(null)
 export class Dimension extends NativeClass {
@@ -36,10 +37,10 @@ export class Dimension extends NativeClass {
     fetchNearestAttackablePlayer(actor: Actor, distance: number, blockPos?: BlockPos): Player {
         abstract();
     }
-    getSunAngle(): number {
+    getSunAngle(partialTick?: number): number {
         abstract();
     }
-    getTimeOfDay(): number {
+    getTimeOfDay(partialTick?: number): number {
         abstract();
     }
     isDay(): boolean {
@@ -85,36 +86,50 @@ export class Dimension extends NativeClass {
      * @deprecated use getDefaultBiomeString
      */
     getDefaultBiome(): number {
-        // polyfill
-        switch (this.getDefaultBiomeString()) {
-            case "hell":
-                return 8;
-            case "the_end":
-                return 9;
-            case "ocean":
-            default:
-                return 0; // unexpected
-        }
+        abstract();
     }
     getMoonPhase(): number {
         abstract();
     }
 }
 
-Dimension.prototype.getBlockSource = procHacker.js("?getBlockSourceFromMainChunkSource@Dimension@@QEBAAEAVBlockSource@@XZ", BlockSource, { this: Dimension });
-Dimension.prototype.getChunkSource = procHacker.js("?getChunkSource@Dimension@@QEBAAEAVChunkSource@@XZ", ChunkSource, { this: Dimension });
-Dimension.prototype.getDimensionId = procHacker.js("?getDimensionId@Dimension@@UEBA?AV?$AutomaticID@VDimension@@H@@XZ", int32_t, {
-    this: Dimension,
-    structureReturn: true,
-});
+Dimension.prototype.getBlockSource = procHacker.jsv(
+    "??_7OverworldDimension@@6BIDimension@@@",
+    "?getBlockSourceFromMainChunkSource@Dimension@@UEBAAEAVBlockSource@@XZ",
+    BlockSource,
+    { this: Dimension },
+);
+Dimension.prototype.getChunkSource = function () {
+    return (this as any as StaticPointer).getPointerAs(ChunkSource, 0x1d8);
+};
+const getDimensionIdSymbol = "?getDimensionId@Dimension@@UEBA?AUDimensionType@@XZ";
+Dimension.prototype.getDimensionId = procHacker.jsv(
+    "??_7OverworldDimension@@6BIDimension@@@",
+    getDimensionIdSymbol in proc ? getDimensionIdSymbol : "?getDimensionId@Dimension@@UEBA?AV?$AutomaticID@VDimension@@H@@XZ",
+    int32_t,
+    { this: Dimension, structureReturn: true },
+);
 
 /**
  * in fact, the first parameter of this function is NetworkBlockPosition.
  * but it seems it's an alias of BlockPos and it's used for only this function.
  */
-Dimension.prototype._sendBlockEntityUpdatePacket = procHacker.js(
-    "?_sendBlockEntityUpdatePacket@Dimension@@AEAAXAEBVNetworkBlockPosition@@@Z",
+Dimension.prototype._sendBlockEntityUpdatePacket = function (pos: BlockPos): void {
+    const region = this.getBlockSource();
+    const blockEntity = region.getBlockEntity(pos);
+    if (blockEntity === null) return;
+    const pk = blockEntity.getServerUpdatePacket(region);
+    if (pk !== null) {
+        sendPacketForPosition.call(this, pos, pk, null);
+        pk.dispose();
+    }
+};
+const sendPacketForPosition = procHacker.jsv(
+    "??_7Dimension@@6B@",
+    "?sendPacketForPosition@Dimension@@UEAAXAEBVBlockPos@@AEBVPacket@@PEBVPlayer@@@Z",
     void_t,
     { this: Dimension },
     BlockPos,
+    VoidPointer,
+    VoidPointer,
 );

@@ -1,2 +1,6 @@
-@cmd /C "%~dp0\bdsx.bat"
-@pause
+@echo off
+setlocal
+cmd /C ""%~dp0bdsx.bat""
+set "bdsxExit=%errorlevel%"
+pause
+exit /b %bdsxExit%

@@ -1,4 +1,4 @@
-import { Objective, ObjectiveCriteria, PlayerScoreSetFunction, Scoreboard, ScoreboardId, ScoreboardIdentityRef } from "../bds/scoreboard";
+import { Objective, ObjectiveCriteria, PlayerScoreSetFunction, Scoreboard, ScoreboardIdentityRef } from "../bds/scoreboard";
 import { CANCEL } from "../common";
 import { StaticPointer, VoidPointer } from "../core";
 import { decay } from "../decay";
@@ -59,25 +59,43 @@ export class ScoreResetEvent {
 }
 
 events.scoreReset.setInstaller(() => {
+    // Every reset path (Scoreboard::resetPlayerScore for one or all objectives, the /scoreboard players reset
+    // command, objective removal) first calls onPlayerScoreRemoved and then this function to drop the score.
     const _onScoreReset = procHacker.hooking(
-        "?resetPlayerScore@Scoreboard@@QEAA_NAEBUScoreboardId@@AEAVObjective@@@Z",
+        "?removeFromObjective@ScoreboardIdentityRef@@QEAA_NAEAVScoreboard@@AEAVObjective@@@Z",
         bool_t,
         null,
+        ScoreboardIdentityRef,
         Scoreboard,
-        ScoreboardId,
         Objective,
     )(onScoreReset);
-    function onScoreReset(scoreboard: Scoreboard, scoreboardId: ScoreboardId, objective: Objective): boolean {
-        const idRef = scoreboard.getScoreboardIdentityRef(scoreboardId)!;
+    let redirecting = false;
+    function onScoreReset(idRef: ScoreboardIdentityRef, scoreboard: Scoreboard, objective: Objective): boolean {
+        // The removal that belongs to a reset this hook sent to another objective.
+        if (redirecting) return _onScoreReset(idRef, scoreboard, objective);
         const event = new ScoreResetEvent(idRef, objective);
         const canceled = events.scoreReset.fire(event) === CANCEL;
+        const target = event.objective;
+        const redirected = !canceled && !target.equalsptr(objective);
+        if (canceled || redirected) {
+            // onPlayerScoreRemoved already told the clients that this score is gone; send it again.
+            scoreboard.sync(idRef.scoreboardId, objective);
+        }
+        let removed = false;
+        if (redirected) {
+            // The listener chose another objective. The game's own reset tells the clients about that one and
+            // comes back here for the removal.
+            redirecting = true;
+            try {
+                removed = scoreboard.resetPlayerScore(idRef.scoreboardId, target);
+            } finally {
+                redirecting = false;
+            }
+        }
         decay(idRef);
         decay(objective);
-        if (canceled) {
-            scoreboard.sync(idRef.scoreboardId, objective);
-            return false;
-        }
-        return _onScoreReset(scoreboard, scoreboardId, event.objective);
+        if (canceled || redirected) return removed;
+        return _onScoreReset(idRef, scoreboard, target);
     }
 });
 
@@ -114,9 +132,10 @@ let __ScoreModifyEvInstalled = false;
 const installScoreModifyEv = function (): void {
     if (__ScoreModifyEvInstalled) return;
     __ScoreModifyEvInstalled = true;
+    // Returns a ScoreboardOperationResult; callers apply the change only for 0 (success).
     const _onScoreModify = procHacker.hooking(
-        "?modifyScoreInObjective@ScoreboardIdentityRef@@QEAA_NAEAHAEAVObjective@@HW4PlayerScoreSetFunction@@@Z",
-        bool_t,
+        "?modifyScoreInObjective@ScoreboardIdentityRef@@QEAA?AW4ScoreboardOperationResult@@AEAHAEAVObjective@@HW4PlayerScoreSetFunction@@@Z",
+        uint8_t,
         null,
         ScoreboardIdentityRef,
         StaticPointer,
@@ -124,7 +143,7 @@ const installScoreModifyEv = function (): void {
         int32_t,
         uint8_t,
     )(onScoreModify);
-    function onScoreModify(identityRef: ScoreboardIdentityRef, result: StaticPointer, objective: Objective, score: int32_t, mode: PlayerScoreSetFunction): bool_t {
+    function onScoreModify(identityRef: ScoreboardIdentityRef, result: StaticPointer, objective: Objective, score: int32_t, mode: PlayerScoreSetFunction): uint8_t {
         let event: ScoreSetEvent;
         let canceled: boolean;
         switch (mode) {
@@ -144,7 +163,9 @@ const installScoreModifyEv = function (): void {
         decay(identityRef);
         decay(objective);
         if (canceled) {
-            return false;
+            // Refuse the change the way the game refuses a read-only objective: score 0, ReadOnlyCriteria (2).
+            result.setInt32(0);
+            return 2;
         }
         return _onScoreModify(event.identityRef, result, event.objective, event.score, mode);
     }

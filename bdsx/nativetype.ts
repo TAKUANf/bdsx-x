@@ -551,8 +551,6 @@ export const int64_as_float_t = new NativeType<number>(
     isNumber,
     (ptr, offset) => ptr.getInt64AsFloat(offset),
     (ptr, v, offset) => ptr.setInt64WithFloat(v, offset),
-    undefined,
-    int32To64,
 );
 export type int64_as_float_t = number;
 

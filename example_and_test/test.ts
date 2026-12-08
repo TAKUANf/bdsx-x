@@ -33,7 +33,7 @@ import {
 import { NetworkIdentifier } from "bdsx/bds/networkidentifier";
 import { Packet } from "bdsx/bds/packet";
 import { MinecraftPacketIds } from "bdsx/bds/packetids";
-import { AttributeData, ModalFormResponsePacket, PacketIdToType } from "bdsx/bds/packets";
+import { AttributeData, ItemRegistryPacket, ModalFormResponsePacket, PacketIdToType } from "bdsx/bds/packets";
 import { Player, PlayerPermission, SimulatedPlayer } from "bdsx/bds/player";
 import { proc } from "bdsx/bds/symbols";
 import { bin } from "bdsx/bin";
@@ -63,7 +63,12 @@ import { PseudoRandom } from "bdsx/pseudorandom";
 import { jsdata } from "bdsx/storage/jsdata";
 import { Tester } from "bdsx/tester";
 import { arrayEquals, getEnumKeys, hex, stripSlashes } from "bdsx/util";
+import { BufferWriter } from "bdsx/writer/bufferstream";
+import { testBlockPredicates, testRegisteredBlockPredicates } from "./block-predicates.test";
+import { testEventLifecycle } from "./event-lifecycle.test";
+import { testNbtCollections } from "./nbt-collections.test";
 import { getRecentSentPacketId } from "./net-rawpacket";
+import { testPort126Fields } from "./port126";
 
 let sendidcheck = 0;
 let chatCancelCounter = 0;
@@ -185,6 +190,7 @@ tooHeavy.add(0xaf); // SubChunkRequestPacket
 
 Tester.concurrency(
     {
+        eventListenerLifecycle: testEventLifecycle,
         async nexttick() {
             let timer: NodeJS.Timer;
             for (let i = 0; i < 2; i++) {
@@ -228,9 +234,19 @@ Tester.concurrency(
             [...bedrockServer.commandRegistry.softEnums].map(v => v.name);
             [...bedrockServer.commandRegistry.softEnumLookup.keys()];
             for (const dim of [DimensionId.Overworld, DimensionId.Nether, DimensionId.TheEnd]) {
-                this.equals(bedrockServer.level.createDimension(dim).getDimensionId(), dim);
+                const dimension = bedrockServer.level.createDimension(dim);
+                this.equals(dimension.getDimensionId(), dim);
                 this.equals(bedrockServer.level.getDimension(dim)?.getDimensionId(), dim);
+                const weak = bedrockServer.level.getDimensionWeakRef(dim);
+                try {
+                    this.assert(weak.p?.equalsptr(dimension) === true, "Dimension lookup returned a different instance");
+                } finally {
+                    weak.dispose();
+                }
             }
+            this.equals(bedrockServer.level.getDimension(DimensionId.Undefined), null);
+            this.equals(bedrockServer.level.getDimension(-1 as DimensionId), null);
+            this.equals(bedrockServer.level.getDimension(0x10000 as DimensionId), null);
         },
     },
     {
@@ -851,43 +867,47 @@ Tester.concurrency(
         },
 
         async checkPacketNames() {
-            const deletePackets = new Set([
+            const removedPackets = new Set([
+                MinecraftPacketIds.PassengerJump,
                 MinecraftPacketIds.TickSync,
-                MinecraftPacketIds.AdventureSettings,
+                MinecraftPacketIds.LevelSoundEventV1,
                 MinecraftPacketIds.CraftingEvent,
+                MinecraftPacketIds.AdventureSettings,
+                MinecraftPacketIds.PlayerInput,
                 MinecraftPacketIds.ItemFrameDropItem,
+                MinecraftPacketIds.LevelSoundEventV2,
                 MinecraftPacketIds.FilterText,
+                MinecraftPacketIds.CompressedBiomeDefinitionList,
+                MinecraftPacketIds.PlayerVideoCapture,
             ]);
             for (const id in PacketIdToType) {
+                const PacketType = PacketIdToType[+id as keyof PacketIdToType];
+                let packet: Packet | undefined;
                 try {
-                    const Packet = PacketIdToType[+id as keyof PacketIdToType];
-                    let packet: Packet;
-                    try {
-                        packet = Packet.allocate();
-                    } catch (err) {
-                        if (err.message.endsWith(" is not created")) {
-                            this.assert(deletePackets.has(+id), err.message);
-                            continue;
-                        } else {
-                            throw err;
-                        }
-                    }
-
-                    const rva = pdbcache.search(`?getId@${Packet.name}@@UEBA?AW4MinecraftPacketIds@@XZ`);
-                    this.assert(rva !== -1, `${Packet.name}: class name not found, getName()=${packet.getName()}`);
-                    this.equals(packet.getId(), Packet.ID);
+                    packet = PacketType.allocate();
+                    this.assert(!removedPackets.has(PacketType.ID), `${PacketType.name} was created for a removed packet ID`);
+                    // ItemRegistryPacket is exported through the legacy ItemComponentPacket class.
+                    const expectedName = PacketType === ItemRegistryPacket ? "ItemRegistryPacket" : PacketType.name;
+                    this.equals(packet.getName(), expectedName, `${PacketType.name}, native packet name mismatch`);
+                    this.equals(packet.getId(), PacketType.ID, `${PacketType.name}, native packet ID mismatch`);
+                    const rva = pdbcache.search(`?getId@${expectedName}@@UEBA?AW4MinecraftPacketIds@@XZ`);
                     if (rva !== -1) {
-                        this.equals(makefunc.js(dllraw.current.add(rva), int32_t)(), Packet.ID, `${Packet.name}, class name mismatched`);
+                        const getId = makefunc.js(dllraw.current.add(rva), int32_t, { this: Packet });
+                        this.equals(getId.call(packet), PacketType.ID, `${expectedName}, named getId mismatch`);
                     }
 
-                    let name = Packet.name;
+                    let name = expectedName;
                     const idx = name.lastIndexOf("Packet");
                     if (idx !== -1) name = name.substr(0, idx) + name.substr(idx + 6);
-                    this.equals(MinecraftPacketIds[Packet.ID], name, "packet ID name mismatch");
-
-                    packet.dispose();
+                    this.equals(MinecraftPacketIds[PacketType.ID], name, "packet ID name mismatch");
                 } catch (err) {
-                    this.error(err.message);
+                    if (packet === undefined && err.message === `${PacketType.name} is not created`) {
+                        this.assert(removedPackets.has(+id), err.message);
+                    } else {
+                        this.error(err.message);
+                    }
+                } finally {
+                    packet?.dispose();
                 }
             }
 
@@ -911,18 +931,39 @@ Tester.concurrency(
 
             {
                 const itemStack = ItemStack.constructWith("minecraft:dirt", 12, 1);
-                this.equals(itemStack.block, Block.create("minecraft:dirt", 1), "itemStack.block");
-                this.equals(itemStack.valid, true, "itemStack.vaild");
-                this.equals(itemStack.showPickup, true, "itemStack.showPickup");
-                this.equals(itemStack.canPlaceOn.size(), 0, "itemStack.canPlaceOn");
-                this.equals(itemStack.canDestroy.size(), 0, "itemStack.canDestroy");
-                this.equals(itemStack.amount, 12, "itemStack.amount");
+                try {
+                    this.equals(itemStack.block, Block.create("minecraft:dirt", 1), "itemStack.block");
+                    this.equals(itemStack.valid, true, "itemStack.valid");
+                    this.equals(itemStack.showPickup, true, "itemStack.showPickup");
+                    this.equals(itemStack.canPlaceOn.size(), 0, "itemStack.canPlaceOn");
+                    this.equals(itemStack.canDestroy.size(), 0, "itemStack.canDestroy");
+                    this.equals(itemStack.amount, 12, "itemStack.amount");
 
-                const itemDesc = NetworkItemStackDescriptor.constructWith(itemStack);
-                this.equals(itemDesc._unknown, "\0\0\0\0\0\0\0\0\0\0", "itemDesc._unknown");
-                itemDesc._unknown = "over 15 bytes string";
-                itemDesc.destruct();
-                itemStack.destruct();
+                    const itemDesc = NetworkItemStackDescriptor.constructWith(itemStack);
+                    try {
+                        this.equals(itemDesc.stackSize, itemStack.amount, "itemDesc.stackSize");
+                        this.equals(itemDesc.blockRuntimeId, itemStack.block.getRuntimeId(), "itemDesc.blockRuntimeId");
+                        const descriptors = CxxVector.make(NetworkItemStackDescriptor).construct();
+                        try {
+                            descriptors.push(itemDesc);
+                            descriptors.reserve(3);
+                            const copy = descriptors.get(0)!;
+                            this.equals(copy.stackSize, itemDesc.stackSize, "relocated descriptor stack size");
+                            this.equals(copy.blockRuntimeId, itemDesc.blockRuntimeId, "relocated descriptor block runtime ID");
+                            descriptors.resize(2);
+                            const empty = descriptors.get(1)!;
+                            this.equals(empty.stackSize, 0, "empty descriptor stack size");
+                            this.equals(empty.blockRuntimeId, 0, "empty descriptor block runtime ID");
+                            this.equals(empty._unknown, "", "empty descriptor user data");
+                        } finally {
+                            descriptors.destruct();
+                        }
+                    } finally {
+                        itemDesc.destruct();
+                    }
+                } finally {
+                    itemStack.destruct();
+                }
             }
         },
 
@@ -937,12 +978,27 @@ Tester.concurrency(
                 else return true; // skips test for uninitialized player
             };
 
+            // A packet that a packetBefore listener cancels is not handled, so its packetAfter never fires.
+            // The chat test resets the phase for the packets it cancels itself. The drop example
+            // (event-playerdropitem.ts) cancels every second item drop through its InventoryTransaction
+            // packet, and this test cannot see what another listener returned: for these packets a
+            // missing packetAfter is not an error.
+            const cancelledByExamples = new Set<number>([MinecraftPacketIds.InventoryTransaction]);
+
             for (let i = 0; i < 255; i++) {
                 if (tooHeavy.has(i)) continue;
                 events.packetRaw(i).on(
                     this.wrap((ptr, size, ni, packetId) => {
                         this.assert(checkNetworkId(ni), `Wrong NetworkIdentifier on packetRaw (${i}|${MinecraftPacketIds[i]})`);
 
+                        if (nextPacketPhase === PacketPhase.After && cancelledByExamples.has(idcheck)) {
+                            // another listener cancelled the previous packet after this test saw it
+                            nextPacketPhase = PacketPhase.Raw;
+                            if (nextEventTimeout !== null) {
+                                clearTimeout(nextEventTimeout);
+                                nextEventTimeout = null;
+                            }
+                        }
                         this.equals(nextPacketPhase, PacketPhase.Raw, `unexpected phase, id=${packetId}`);
                         nextPacketPhase = PacketPhase.Before;
                         this.assert(nextEventTimeout === null, "timeout exists");
@@ -964,6 +1020,11 @@ Tester.concurrency(
                         this.assert(nextEventTimeout !== null, "no timeout");
                         clearTimeout(nextEventTimeout!);
                         nextEventTimeout = setTimeout(() => {
+                            if (cancelledByExamples.has(packetId)) {
+                                nextPacketPhase = PacketPhase.Raw;
+                                nextEventTimeout = null;
+                                return;
+                            }
                             this.error("packet after did not fire, id=" + packetId);
                         }, 3000);
                         this.assert(ni.getAddress() !== "UNASSIGNED_SYSTEM_ADDRESS", "packetBefore, Invalid ni, id=" + packetId);
@@ -1036,9 +1097,14 @@ Tester.concurrency(
                     const connreq = ptr.connreq;
                     this.assert(connreq !== null, "no ConnectionRequest, client version mismatched?");
                     if (connreq !== null) {
+                        // BDS 1.26: the identity comes from the game server token the server validated, not from a certificate.
                         const cert = connreq.getCertificate();
-                        let uuid = cert.json.value()["extraData"]["identity"];
-                        this.equals(cert.getIdentityString(), uuid, "getIdentityString() !== extraData.identity");
+                        this.assert(cert !== null, "no identity for the validated login");
+                        if (cert !== null) {
+                            const uuid = cert.getIdentityString();
+                            this.assert(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(uuid), "getIdentityString() is not a UUID");
+                            this.assert(cert.getIdentityName() !== "", "the login has no name");
+                        }
                     }
 
                     setTimeout(() => {
@@ -1256,22 +1322,22 @@ Tester.concurrency(
         attributeNames() {
             @nativeClass(null)
             class Attribute extends AbstractClass {
-                @nativeField(int32_t)
-                u: int32_t;
-                @nativeField(int32_t)
+                @nativeField(int32_t, 4)
                 id: int32_t;
-                @nativeField(HashedString)
+                @nativeField(HashedString, 8)
                 readonly name: HashedString;
             }
             const getByName = procHacker.js("?getByName@Attribute@@SAAEAV1@AEBVHashedString@@@Z", Attribute, null, HashedString);
             for (const key of getEnumKeys(AttributeId)) {
                 const name = AttributeName[key];
-                if (key === "ZombieSpawnReinforcementsChange") continue; // deleted
-                const hashname = HashedString.construct();
-                hashname.set(name);
-                const attr = getByName(hashname);
-                this.equals(attr.id, AttributeId[key], `AttributeId(${name}) mismatch`);
-                hashname.destruct();
+                const hashname = HashedString.constructWith(name);
+                try {
+                    const attr = getByName(hashname);
+                    this.equals(attr.name.str, name, `AttributeName(${key}) mismatch`);
+                    this.equals(attr.id, AttributeId[key], `AttributeId(${name}) mismatch`);
+                } finally {
+                    hashname.destruct();
+                }
             }
         },
 
@@ -1302,18 +1368,50 @@ Tester.concurrency(
             const item = ItemStack.constructWith("minecraft:acacia_boat");
             item.destruct();
 
-            const CreativeItemCategoryFromString = procHacker.js(
-                "?CreativeItemCategoryFromString@@YA?AW4CreativeItemCategory@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-                int32_t,
-                null,
-                CxxString,
-            );
-            this.equals(CreativeItemCategoryFromString("construction"), CreativeItemCategory.Construction);
-            this.equals(CreativeItemCategoryFromString("nature"), CreativeItemCategory.Nature);
-            this.equals(CreativeItemCategoryFromString("equipment"), CreativeItemCategory.Equipment);
-            this.equals(CreativeItemCategoryFromString("items"), CreativeItemCategory.Items);
-            this.equals(CreativeItemCategoryFromString("commands"), CreativeItemCategory.Commands);
-            this.equals(CreativeItemCategoryFromString("none"), CreativeItemCategory.None);
+            // putRepeat fills the bytes it appends, also when the writer already holds more bytes than it appends.
+            const writer = new BufferWriter();
+            writer.write([1, 2, 3, 4]);
+            writer.putRepeat(0xcc, 3);
+            this.equals(Array.from(writer.buffer()).join(), "1,2,3,4,204,204,204", "BufferWriter.putRepeat");
+
+            const parserSymbol = "?CreativeItemCategoryFromString@@YA?AW4CreativeItemCategory@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z";
+            if (pdbcache.search(parserSymbol) !== -1) {
+                const fromString = procHacker.js(parserSymbol, int32_t, null, CxxString);
+                this.equals(fromString("construction"), CreativeItemCategory.Construction);
+                this.equals(fromString("nature"), CreativeItemCategory.Nature);
+                this.equals(fromString("equipment"), CreativeItemCategory.Equipment);
+                this.equals(fromString("items"), CreativeItemCategory.Items);
+                this.equals(fromString("commands"), CreativeItemCategory.Commands);
+                this.equals(fromString("none"), CreativeItemCategory.None);
+                return;
+            }
+
+            const items: [string, CreativeItemCategory, string][] = [
+                ["minecraft:oak_planks", CreativeItemCategory.Construction, "construction"],
+                ["minecraft:dirt", CreativeItemCategory.Nature, "nature"],
+                ["minecraft:diamond_pickaxe", CreativeItemCategory.Equipment, "equipment"],
+                ["minecraft:stick", CreativeItemCategory.Items, "items"],
+                ["minecraft:command_block", CreativeItemCategory.Commands, "commands"],
+            ];
+            for (const [id, category, name] of items) {
+                const stack = ItemStack.constructWith(id);
+                try {
+                    this.equals(stack.getItem()?.getCreativeCategory(), category, id);
+                    this.equals(stack.getCategoryName(), name, id);
+                } finally {
+                    stack.destruct();
+                }
+            }
+
+            const blocks: [string, CreativeItemCategory][] = [
+                ["minecraft:unknown", CreativeItemCategory.All],
+                ["minecraft:moving_block", CreativeItemCategory.None],
+            ];
+            for (const [id, category] of blocks) {
+                const block = Block.create(id);
+                this.equals(block?.getName(), id, id);
+                this.equals(block?.blockLegacy.getCreativeCategory(), category, id);
+            }
         },
 
         nbt() {
@@ -1478,6 +1576,11 @@ Tester.concurrency(
             this.assert(Vec3.NEG_UNIT_Z.equal(Vec3.create(0, 0, -1)), "Broken BlockPos.NEG_UNIT_Z");
         },
 
+        port126Fields: testPort126Fields,
+        nbtCollections: testNbtCollections,
+        blockPredicates: testBlockPredicates,
+        registeredBlockPredicates: testRegisteredBlockPredicates,
+
         blob() {
             const blob = mce.Blob.construct();
             blob.setFromArray([1, 2, 3, 4]);
@@ -1500,6 +1603,7 @@ events.packetAfter(MinecraftPacketIds.Login).on(ptr => {
     const connreq = ptr.connreq;
     if (connreq === null) return;
     const cert = connreq.getCertificate();
+    if (cert === null) return; // the server rejected the login
     connectedId = cert.getId();
     connectedXuid = cert.getXuid();
 });

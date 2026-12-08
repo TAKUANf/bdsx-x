@@ -10,21 +10,18 @@ export namespace Bedrock {
 
     @nativeClass()
     export class NonOwnerPointer<T extends NativeClass> extends NativeClass {
-        /**
-         * @deprecated CAUTION, it's not working properly
-         */
-        sharedptr: CxxSharedPtr<Wrapper<T>>;
+        sharedptr: CxxSharedPtr<Wrapper<uint8_t>>;
+        ptr: T;
 
-        /**
-         * @deprecated CAUTION, it's not working properly
-         */
         get(): T | null {
             const p = this.sharedptr.p;
-            return p && p.value;
+            if (p === null || p.value === 0) return null;
+            return this.ptr;
         }
 
         assign(value: NonOwnerPointer<T>): void {
             this.sharedptr.assign(value.sharedptr);
+            this.ptr = value.ptr;
         }
 
         dispose(): void {
@@ -35,8 +32,9 @@ export namespace Bedrock {
             const clazz = v as NativeClassType<T>;
             return Singleton.newInstance(NonOwnerPointer, clazz, () => {
                 class Class extends NonOwnerPointer<T> {}
-                Class.define({
-                    sharedptr: CxxSharedPtr.make(Wrapper.make(clazz.ref())),
+                (Class as any).define({
+                    sharedptr: CxxSharedPtr.make(Wrapper.make(uint8_t)),
+                    ptr: clazz.ref(),
                 });
                 Object.defineProperties(Class, {
                     name: { value: `NonOwnerPointer<${clazz.name}>` },

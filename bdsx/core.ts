@@ -699,16 +699,41 @@ export declare namespace cgate {
 }
 
 export declare namespace chakraUtil {
-    // void* pointer_js2np(JsValueRef value)
+    // void* pointer_js2class(uint64_t handle)
     export const pointer_js2class: VoidPointer;
 
     export function JsCreateFunction(funcptr: VoidPointer, state: VoidPointer | null): (...args: any[]) => any;
+
+    /**
+     * Makes a JS function that calls the native function directly, without the generated stack writer and reader.
+     * Only for integer, boolean and plain pointer parameters; see makefunc.js.
+     */
+    export const createDirectNativeFunction:
+        | ((funcptr: VoidPointer, retKind: number, paramKinds: number[], hasThis: boolean, retCtor?: any, name?: string) => (...args: any[]) => any)
+        | undefined;
 
     export function JsAddRef(value: unknown): number;
 
     export function JsRelease(value: unknown): number;
 
     export function asJsValueRef(value: unknown): VoidPointer;
+
+    /**
+     * Release a pinned HandleTable entry by its VoidPointer handle (Node-API replacement).
+     */
+    export function releaseHandle(handle: VoidPointer): number;
+
+    /**
+     * Diagnostic HandleTable slot counts (for GC tests).
+     */
+    export function getHandleTableStats(): { liveObjectSlots: number; pinnedObjectSlots: number; totalSlots: number };
+
+    // Node-API native C bridge pointers replacing direct ChakraCore.dll JSRT exports in asmcode.asm
+    export const JsNumberToInt: VoidPointer;
+    export const JsCallFunction: VoidPointer;
+    export const JsConstructObject: VoidPointer;
+    export const JsGetAndClearException: VoidPointer;
+    export const callJsFunctionBridge: VoidPointer;
 }
 
 export declare namespace ipfilter {

@@ -1,8 +1,24 @@
-import { VoidPointer } from "../core";
+import { bin } from "../bin";
+import { NativePointer, VoidPointer } from "../core";
 import { makefunc } from "../makefunc";
 import { nativeClass, NativeClass, nativeField } from "../nativeclass";
-import { CxxString, NativeType, void_t } from "../nativetype";
-import { procHacker } from "../prochacker";
+import { CxxString, NativeType } from "../nativetype";
+
+function computeHash64(str: string): VoidPointer | null {
+    if (str.length === 0) return null;
+    const buf = Buffer.from(str, "utf8");
+    let lo = 0x84222325;
+    let hi = 0xcbf29ce4;
+    for (const byte of buf) {
+        // The FNV-1 prime is 2^40 + 0x1b3. The low-word product is exact in a JS number.
+        const product = lo * 0x1b3;
+        hi = (Math.imul(hi, 0x1b3) + (lo << 8) + Math.floor(product / 0x100000000)) >>> 0;
+        lo = (product ^ byte) >>> 0;
+    }
+    const p = new NativePointer();
+    p.setAddressBin(bin.make64(lo, hi));
+    return p;
+}
 
 @nativeClass()
 export class HashedString extends NativeClass {
@@ -20,28 +36,15 @@ export class HashedString extends NativeClass {
 
     set(str: string): void {
         this.str = str;
-        this.hash = computeHash(this.add(str_offset));
+        this.hash = computeHash64(str);
+        this.recentCompared = null;
     }
     static constructWith(str: string): HashedString {
-        const hStr = new HashedString(true);
-        HashedString$HashedString(hStr, str);
+        const hStr = HashedString.construct();
+        hStr.set(str);
         return hStr;
     }
 }
-const HashedString$HashedString = procHacker.js(
-    "??0HashedString@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-    void_t,
-    null,
-    HashedString,
-    CxxString,
-);
-const str_offset = HashedString.offsetOf("str");
-const computeHash = procHacker.js(
-    "?computeHash@HashedString@@SA_KAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-    VoidPointer,
-    null,
-    VoidPointer,
-);
 
 export const HashedStringToString = new NativeType<string>(
     HashedString.symbol,

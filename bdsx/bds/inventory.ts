@@ -2,7 +2,7 @@ import { abstract } from "../common";
 import { VoidPointer } from "../core";
 import { CxxVector } from "../cxxvector";
 import { AbstractClass, nativeClass, NativeClass, nativeField, NativeStruct } from "../nativeclass";
-import { bin64_t, bool_t, CxxString, CxxStringWith8Bytes, int16_t, int32_t, NativeType, uint32_t, uint8_t } from "../nativetype";
+import { bin64_t, bool_t, CxxString, CxxStringWith8Bytes, int16_t, int32_t, NativeType, uint16_t, uint32_t, uint8_t } from "../nativetype";
 import { Actor, ActorRuntimeID } from "./actor";
 import { Block, BlockLegacy } from "./block";
 import { BlockPos, Vec3 } from "./blockpos";
@@ -211,34 +211,31 @@ const StringFromCreativeItemCategoryMap: Record<CreativeItemCategory, string> = 
     [CreativeItemCategory.None]: "none",
 };
 
-@nativeClass(0x88)
+@nativeClass(0x80)
 export class ItemStackBase extends NativeClass {
-    @nativeField(VoidPointer)
+    @nativeField(VoidPointer, 0x00)
     vftable: VoidPointer;
-    @nativeField(Item.ref().ref())
+    @nativeField(Item.ref().ref(), 0x08)
     item: Item;
-    @nativeField(CompoundTag.ref())
+    @nativeField(CompoundTag.ref(), 0x10)
     userData: CompoundTag;
-    @nativeField(Block.ref())
+    @nativeField(Block.ref(), 0x18)
     block: Block;
 
-    //////////////////
-    // uint32_t
-    @nativeField(int16_t)
+    @nativeField(int16_t, 0x20)
     aux: int16_t;
-    @nativeField(uint8_t)
+    @nativeField(uint8_t, 0x22)
     amount: uint8_t;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x23)
     valid: bool_t;
-    //////////////////
-
-    @nativeField(bin64_t)
-    pickupTime: bin64_t;
-    @nativeField(bool_t) // uint16_t
+    @nativeField(bool_t, 0x24)
     showPickup: bool_t;
-    @nativeField(CxxVector.make(BlockLegacy.ref()), 0x38)
+
+    @nativeField(bin64_t, 0x28)
+    pickupTime: bin64_t;
+    @nativeField(CxxVector.make(BlockLegacy.ref()), 0x30)
     canPlaceOn: CxxVector<BlockLegacy>;
-    @nativeField(CxxVector.make(BlockLegacy.ref()), 0x58)
+    @nativeField(CxxVector.make(BlockLegacy.ref()), 0x50)
     canDestroy: CxxVector<BlockLegacy>;
 
     protected _getItem(): Item {
@@ -324,6 +321,10 @@ export class ItemStackBase extends NativeClass {
     setCustomName(name: string): void {
         abstract();
     }
+    /**
+     * The stack's extra data. The game keeps none until the stack gets some (a custom name, lore, damage,
+     * enchantments), and then this returns null at run time although the declared type has no null.
+     */
     getUserData(): CompoundTag {
         abstract();
     }
@@ -363,10 +364,10 @@ export class ItemStackBase extends NativeClass {
     startCoolDown(player: ServerPlayer): void {
         abstract();
     }
-    sameItem(item: ItemStack): boolean {
+    sameItem(item: ItemStackBase): boolean {
         abstract();
     }
-    sameItemAndAux(item: ItemStack): boolean {
+    sameItemAndAux(item: ItemStackBase): boolean {
         abstract();
     }
     isStackedByData(): boolean {
@@ -492,9 +493,12 @@ export class ItemStackBase extends NativeClass {
     }
 }
 
-@nativeClass(0xa0)
+let emptyItem: ItemStack | undefined;
+@nativeClass(0x98)
 export class ItemStack extends ItemStackBase {
-    static readonly EMPTY_ITEM: ItemStack = proc["?EMPTY_ITEM@ItemStack@@2V1@B"].as(ItemStack);
+    static get EMPTY_ITEM(): ItemStack {
+        return emptyItem ?? (emptyItem = proc["?EMPTY_ITEM@ItemStack@@2V1@B"].as(ItemStack));
+    }
     /**
      * @param itemName Formats like 'minecraft:apple' and 'apple' are both accepted, even if the name does not exist, it still returns an ItemStack
      */
@@ -659,7 +663,7 @@ export enum PlayerUISlot {
 
 @nativeClass(null)
 export class PlayerInventory extends AbstractClass {
-    @nativeField(Inventory.ref(), 0xc0) // accessed on PlayerInventory::add, first line
+    @nativeField(Inventory.ref(), 0xb8) // PlayerInventory::mInventory at +0xb8 in 1.26
     container: Inventory;
 
     getContainer(): Inventory {
@@ -699,6 +703,9 @@ export class PlayerInventory extends AbstractClass {
     getSlots(): CxxVector<ItemStack> {
         return this.container.getSlots();
     }
+    /**
+     * Only hotbar slots (0 to 8) of ContainerId.Inventory can be selected; other arguments change nothing.
+     */
     selectSlot(slot: number, containerId: ContainerId): void {
         abstract();
     }
@@ -784,16 +791,17 @@ export class NetworkItemStackDescriptor extends AbstractClass {
     readonly descriptor: ItemDescriptor;
     ////////////////////////////
 
-    // uint16_t, 0x10
+    @nativeField(uint16_t, 0x10)
+    readonly stackSize: uint16_t;
 
     // uint8_t, 0x18
 
     @nativeField(ItemStackNetIdVariant, 0x20) // accessed in NetworkItemStackDescriptor::tryGetServerNetId
     readonly id: ItemStackNetIdVariant;
-    /** @deprecated There seems to be no string inside NetworkItemStackDescriptor anymore */
+    @nativeField(uint32_t, 0x38)
+    readonly blockRuntimeId: uint32_t;
 
-    // uint32_t, 0x38
-
+    /** Serialized item user data, which can contain arbitrary bytes. */
     @nativeField(CxxString, 0x40)
     _unknown: CxxString;
 
@@ -912,25 +920,25 @@ export namespace ComplexInventoryTransaction {
 
 @nativeClass(null)
 export class ItemUseInventoryTransaction extends ComplexInventoryTransaction {
-    @nativeField(uint32_t)
+    @nativeField(uint32_t, 0x68)
     actionType: ItemUseInventoryTransaction.ActionType;
-    @nativeField(BlockPos)
+    @nativeField(BlockPos, 0x70)
     readonly pos: BlockPos;
-    @nativeField(uint32_t)
+    @nativeField(uint32_t, 0x7c)
     targetBlockId: uint32_t;
-    @nativeField(int32_t)
-    face: int32_t;
-    @nativeField(int32_t)
+    @nativeField(uint8_t, 0x80)
+    face: uint8_t;
+    @nativeField(int32_t, 0x84)
     slot: int32_t;
-    @nativeField(NetworkItemStackDescriptor)
+    @nativeField(NetworkItemStackDescriptor, 0x90)
     readonly descriptor: NetworkItemStackDescriptor;
-    @nativeField(Vec3)
+    @nativeField(Vec3, 0xf0)
     readonly fromPos: Vec3;
     /**
      * relative clicked coordinate from the block.
      * range: 0 <= x <= 1
      */
-    @nativeField(Vec3)
+    @nativeField(Vec3, 0xfc)
     readonly clickPos: Vec3;
 }
 
@@ -944,17 +952,17 @@ export namespace ItemUseInventoryTransaction {
 
 @nativeClass(null)
 export class ItemUseOnActorInventoryTransaction extends ComplexInventoryTransaction {
-    @nativeField(ActorRuntimeID)
+    @nativeField(ActorRuntimeID, 0x68)
     runtimeId: ActorRuntimeID;
-    @nativeField(uint32_t)
+    @nativeField(uint32_t, 0x70)
     actionType: ItemUseOnActorInventoryTransaction.ActionType;
-    @nativeField(int32_t)
+    @nativeField(int32_t, 0x74)
     slot: int32_t;
-    @nativeField(NetworkItemStackDescriptor)
+    @nativeField(NetworkItemStackDescriptor, 0x80)
     descriptor: NetworkItemStackDescriptor;
-    @nativeField(Vec3)
+    @nativeField(Vec3, 0xe0)
     readonly fromPos: Vec3;
-    @nativeField(Vec3)
+    @nativeField(Vec3, 0xec)
     readonly hitPos: Vec3;
 }
 
@@ -968,13 +976,13 @@ export namespace ItemUseOnActorInventoryTransaction {
 
 @nativeClass(null)
 export class ItemReleaseInventoryTransaction extends ComplexInventoryTransaction {
-    @nativeField(uint32_t)
+    @nativeField(uint32_t, 0x68)
     actionType: ItemReleaseInventoryTransaction.ActionType;
-    @nativeField(int32_t)
+    @nativeField(int32_t, 0x6c)
     slot: int32_t;
-    @nativeField(NetworkItemStackDescriptor)
+    @nativeField(NetworkItemStackDescriptor, 0x70)
     descriptor: NetworkItemStackDescriptor;
-    @nativeField(Vec3)
+    @nativeField(Vec3, 0xd0)
     readonly fromPos: Vec3;
 }
 

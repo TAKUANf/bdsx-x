@@ -13,7 +13,7 @@ export class BufferWriter extends AbstractWriter {
     putRepeat(v: number, count: number): void {
         const osize = this.size;
         this.resize(osize + count);
-        this.array.fill(v, osize, count);
+        this.array.fill(v, osize, osize + count);
     }
     write(values: number[] | Uint8Array): void {
         const osize = this.size;

@@ -1,7 +1,9 @@
 import * as colors from "colors";
+import * as crypto from "crypto";
 import { https } from "follow-redirects";
 import * as fs from "fs";
 import * as JSZip from "jszip";
+import * as os from "os";
 import * as path from "path";
 import { sep } from "path";
 import * as readline from "readline";
@@ -168,8 +170,8 @@ export class InstallItem {
     private async _downloadAndUnzip(installer: BDSInstaller): Promise<string[]> {
         const dest = installer.target;
         const url = this.opts.url;
+        const sha256 = this.opts.sha256;
         const writtenFiles: string[] = [];
-        let writingProm = Promise.resolve();
 
         progressBar.start(`${this.opts.name}: Install`, {
             total: 1,
@@ -178,8 +180,72 @@ export class InstallItem {
 
         const dirhas = new Set<string>();
         dirhas.add(dest);
+        const mergeMap = this.opts.merge !== undefined ? new Map(this.opts.merge) : null;
+
+        // Resolves when the entry is completely on the disk.
+        const extract = async (entry: unzipper.Entry): Promise<void> => {
+            let filepath = entry.path;
+            if (sep !== "/") filepath = filepath.replace(/\//g, sep);
+            else filepath = filepath.replace(/\\/g, sep);
+            if (filepath.startsWith(sep)) {
+                filepath = filepath.substr(1);
+            }
+            writtenFiles.push(filepath);
+
+            const extractPath = path.join(dest, filepath);
+            if (entry.type === "Directory") {
+                await fsutil.mkdirRecursive(extractPath, dirhas);
+                entry.autodrain();
+                return;
+            }
+
+            if (mergeMap !== null) {
+                const merge = mergeMap.get(filepath);
+                if (merge !== undefined) {
+                    const [oldprop, newprop] = await Promise.all([fsutil.readFile(extractPath).catch(() => null), entry.buffer()]);
+                    let result: Buffer | string;
+                    if (oldprop !== null) {
+                        printOnProgress(`Merge ${filepath}`);
+                        result = merge(oldprop, newprop.toString("utf8"));
+                    } else {
+                        result = newprop;
+                    }
+                    await fsutil.writeFile(extractPath, result);
+                    return;
+                }
+            }
+            if (this.opts.skipExists) {
+                const exists = await fsutil.exists(extractPath);
+                if (exists) {
+                    printOnProgress(`Keep ${filepath}`);
+                    entry.autodrain();
+                    return;
+                }
+            }
+
+            await fsutil.mkdirRecursive(path.dirname(extractPath), dirhas);
+            await new Promise<void>((written, failed) => {
+                entry.pipe(fs.createWriteStream(extractPath)).on("error", failed).on("close", written);
+            });
+        };
 
         await new Promise<void>((resolve, reject) => {
+            const unzip = (input: NodeJS.ReadableStream): void => {
+                const extracting: Promise<void>[] = [];
+                input
+                    .pipe(unzipper.Parse())
+                    .on("entry", (entry: unzipper.Entry) => {
+                        extracting.push(extract(entry));
+                    })
+                    .on("finish", () => {
+                        Promise.all(extracting).then(() => {
+                            progressBar.finish();
+                            resolve();
+                        }, reject);
+                    })
+                    .on("error", reject);
+            };
+
             https
                 .get(url, response => {
                     progressBar.setTotal(+response.headers["content-length"]!);
@@ -198,62 +264,44 @@ export class InstallItem {
                     response.on("data", (data: Buffer) => {
                         progressBar.tick(data.length);
                     });
+                    if (sha256 === undefined) {
+                        unzip(response);
+                        return;
+                    }
 
-                    const mergeMap = this.opts.merge !== undefined ? new Map(this.opts.merge) : null;
-
-                    const zip = response.pipe(unzipper.Parse());
-                    zip.on("entry", async (entry: unzipper.Entry) => {
-                        let filepath = entry.path;
-                        if (sep !== "/") filepath = filepath.replace(/\//g, sep);
-                        else filepath = filepath.replace(/\\/g, sep);
-                        if (filepath.startsWith(sep)) {
-                            filepath = filepath.substr(1);
-                        }
-                        writtenFiles.push(filepath);
-
-                        const extractPath = path.join(dest, filepath);
-                        if (entry.type === "Directory") {
-                            await fsutil.mkdirRecursive(extractPath, dirhas);
-                            entry.autodrain();
+                    // The archive is checked as a whole before any file of it reaches the target.
+                    const temporary = path.join(os.tmpdir(), `bdsx-download-${process.pid}-${Date.now()}.zip`);
+                    const hash = crypto.createHash("sha256");
+                    const file = fs.createWriteStream(temporary);
+                    const giveUp = (err: Error): void => {
+                        file.destroy();
+                        fs.unlink(temporary, () => undefined);
+                        reject(err);
+                    };
+                    response.on("data", (data: Buffer) => {
+                        hash.update(data);
+                    });
+                    response.on("error", giveUp);
+                    file.on("error", giveUp);
+                    file.on("finish", () => {
+                        const actual = hash.digest("hex");
+                        if (actual !== sha256.toLowerCase()) {
+                            giveUp(
+                                new InstallItem.Report(
+                                    `${this.opts.name}: The downloaded file is not the released one, nothing was installed\n` +
+                                        `SHA-256 expected: ${sha256}\nSHA-256 received: ${actual}\n${url}`,
+                                ),
+                            );
                             return;
                         }
-
-                        if (mergeMap !== null) {
-                            const merge = mergeMap.get(filepath);
-                            if (merge !== undefined) {
-                                const prom = Promise.all([fsutil.readFile(extractPath).catch(() => null), entry.buffer()]).then(([oldprop, newprop]) => {
-                                    let result: Buffer | string;
-                                    if (oldprop !== null) {
-                                        printOnProgress(`Merge ${filepath}`);
-                                        result = merge(oldprop, newprop.toString("utf8"));
-                                    } else {
-                                        result = newprop;
-                                    }
-                                    return fsutil.writeFile(extractPath, result);
-                                });
-                                writingProm = writingProm.then(() => prom);
-                                return;
-                            }
-                        }
-                        if (this.opts.skipExists) {
-                            const exists = await fsutil.exists(extractPath);
-                            if (exists) {
-                                printOnProgress(`Keep ${filepath}`);
-                                entry.autodrain();
-                                return;
-                            }
-                        }
-
-                        await fsutil.mkdirRecursive(path.dirname(extractPath), dirhas);
-                        entry.pipe(fs.createWriteStream(extractPath)).on("error", reject);
-                    })
-                        .on("finish", () => {
-                            writingProm.then(() => {
-                                resolve();
-                                progressBar.finish();
-                            });
-                        })
-                        .on("error", reject);
+                        const input = fs.createReadStream(temporary);
+                        input.on("error", giveUp);
+                        input.on("close", () => {
+                            fs.unlink(temporary, () => undefined);
+                        });
+                        unzip(input);
+                    });
+                    response.pipe(file);
                 })
                 .on("error", reject);
         });
@@ -338,6 +386,11 @@ export namespace InstallItem {
         version?: string;
         targetPath: string;
         url: string;
+        /**
+         * SHA-256 of the file behind `url`, as hexadecimal digits. With it, the download is checked before
+         * anything is unpacked, and a file with another hash is not installed.
+         */
+        sha256?: string;
         keyFile?: string;
         confirm?: (installer: BDSInstaller) => Promise<void> | void;
         preinstall?: (installer: BDSInstaller) => Promise<void> | void;

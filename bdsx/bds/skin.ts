@@ -80,41 +80,39 @@ enum ArmSizeType {
     Wide = 1,
 }
 
-@nativeClass()
+@nativeClass(0x210)
 export class SerializedSkin extends NativeClass {
     /** @deprecated Use {@link id} instead */
-    @nativeField(CxxString, { ghost: true })
+    @nativeField(CxxString, { ghost: true, offset: 0x00 })
     skinId: CxxString;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x00)
     id: CxxString;
-    @nativeField(CxxString)
-    playFabId: CxxString;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x20)
     fullId: CxxString;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x40)
     resourcePatch: CxxString;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x60)
     defaultGeometryName: CxxString;
-    @nativeField(mce.Image)
+    @nativeField(mce.Image, 0x80)
     skinImage: mce.Image;
-    @nativeField(mce.Image)
+    @nativeField(mce.Image, 0xb0)
     capeImage: mce.Image;
-    @nativeField(CxxVector.make(AnimatedImageData))
+    @nativeField(CxxVector.make(AnimatedImageData), 0xe0)
     skinAnimatedImages: CxxVector<AnimatedImageData>;
-    @nativeField(JsonValue)
+    @nativeField(JsonValue, 0xf8)
     geometryData: JsonValue;
-    @nativeField(SemVersion)
+    @nativeField(SemVersion, 0x108)
     geometryDataEngineVersion: SemVersion;
-    @nativeField(JsonValue)
+    @nativeField(JsonValue, 0x128)
     geometryDataMutable: JsonValue;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x138)
     animationData: CxxString;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x158)
     capeId: CxxString;
-    @nativeField(CxxVector.make(SerializedPersonaPieceHandle))
+    @nativeField(CxxVector.make(SerializedPersonaPieceHandle), 0x178)
     personaPieces: CxxVector<SerializedPersonaPieceHandle>;
-    @nativeField(int32_t)
-    armSizeType: int32_t;
+    @nativeField(uint8_t, 0x190)
+    armSizeType: uint8_t;
     /**
      * analyzed from static persona::ArmSize::getTypeFromString
      * SerializedSkin::SerializedSkin calls it.
@@ -122,26 +120,27 @@ export class SerializedSkin extends NativeClass {
     get armSize(): string {
         return this.armSizeType === ArmSizeType.Slim ? "slim" : "wide";
     }
-    // @nativeField(CxxUnorderedMap.make(uint32_t,TintMapColor))
+    // @nativeField(CxxUnorderedMap.make(uint32_t,TintMapColor), 0x198)
     // pieceTintColors:CxxUnorderedMap<PersonaPieceType,TintMapColor>;
-    @nativeField(mce.Color, { offset: 0x44, relative: true })
+    @nativeField(mce.Color, 0x1d8)
     skinColor: mce.Color;
-    @nativeField(uint8_t)
+    @nativeField(uint8_t, 0x1e8)
     isTrustedSkin: TrustedSkinFlag;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x1e9)
     isPremium: bool_t;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x1ea)
     isPersona: bool_t;
     /** @deprecated Use {@link isPersonaCapeOnClassicSkin} instead */
-    @nativeField(bool_t, { ghost: true })
+    @nativeField(bool_t, { ghost: true, offset: 0x1eb })
     isCapeOnClassicSkin: bool_t;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x1eb)
     isPersonaCapeOnClassicSkin: bool_t;
-    @nativeField(bool_t)
+    @nativeField(bool_t, 0x1ec)
     isPrimaryUser: bool_t;
+    @nativeField(bool_t, 0x1ed)
+    overridesPlayerAppearance: bool_t;
+    @nativeField(CxxString, 0x1f0)
+    profileHash: CxxString;
 }
 
-SerializedSkin.prototype[NativeType.ctor] = procHacker.js("??0SerializedSkin@@QEAA@XZ", void_t, { this: SerializedSkin });
-SerializedSkin.prototype[NativeType.dtor] = procHacker.js("??1SerializedSkin@@QEAA@XZ", void_t, { this: SerializedSkin });
-SerializedSkin.prototype[NativeType.ctor_copy] = procHacker.js("??0SerializedSkin@@QEAA@AEBV0@@Z", void_t, { this: SerializedSkin }, SerializedSkin);
-SerializedSkin.prototype[NativeType.ctor_move] = procHacker.js("??0SerializedSkin@@QEAA@$$QEAV0@@Z", void_t, { this: SerializedSkin }, SerializedSkin);
+SerializedSkin.prototype[NativeType.ctor] = procHacker.js("??0SerializedSkinImpl@@QEAA@XZ", void_t, { this: SerializedSkin });

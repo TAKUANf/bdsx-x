@@ -34,11 +34,11 @@ export class CompressedNetworkPeer extends AbstractClass {
 
 @nativeClass(null)
 export class BatchedNetworkPeer extends AbstractClass {
-    @nativeField(VoidPointer)
+    @nativeField(VoidPointer, 0x00)
     vftable: VoidPointer;
-    @nativeField(CompressedNetworkPeer.ref())
+    @nativeField(CompressedNetworkPeer.ref(), 0x08)
     peer: CompressedNetworkPeer;
-    @nativeField(BinaryStream)
+    @nativeField(BinaryStream, 0x18)
     stream: BinaryStream;
 
     /**

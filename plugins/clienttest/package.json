@@ -1,0 +1,8 @@
+{
+    "name": "@bdsx/clienttest",
+    "version": "1.0.0",
+    "description": "Checklist for the BDSX features that only a real Minecraft client can exercise",
+    "main": "index.js",
+    "license": "MIT",
+    "bdsxPlugin": true
+}

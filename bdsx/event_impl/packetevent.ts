@@ -22,8 +22,10 @@ import { remapAndPrintError } from "../source-map-support";
 
 @nativeClass(null)
 class ReadOnlyBinaryStream extends AbstractClass {
-    @nativeField(CxxStringWrapper.ref(), 0x38)
-    data: CxxStringWrapper;
+    @nativeField(StaticPointer, 0x28)
+    viewPtr: StaticPointer;
+    @nativeField(int64_as_float_t, 0x30)
+    viewLen: int64_as_float_t;
 
     read(dest: VoidPointer, size: number): Bedrock.VoidErrorCodeResult {
         abstract();
@@ -34,21 +36,21 @@ ReadOnlyBinaryStream.prototype.read = procHacker.jsv(
     "??_7ReadOnlyBinaryStream@@6B@",
     "?read@ReadOnlyBinaryStream@@EEAA?AV?$Result@XVerror_code@std@@@Bedrock@@PEAX_K@Z",
     Bedrock.VoidErrorCodeResult,
-    { this: ReadOnlyBinaryStream },
+    // The 0x48-byte result comes back through a hidden pointer in rdx; the destination is in r8.
+    { this: ReadOnlyBinaryStream, structureReturn: true },
     VoidPointer,
     int64_as_float_t,
 );
 
 @nativeClass(null)
 class OnPacketRBP extends AbstractClass {
-    // NetworkSystem::_sortAndPacketizeEvents before MinecraftPackets::createPacket
-    @nativeField(int32_t, 0x1c0)
+    // NetworkSystem::_sortAndPacketizeEvents (inlined) frame offsets
+    @nativeField(ReadOnlyBinaryStream, 0x180)
+    stream: ReadOnlyBinaryStream;
+    @nativeField(CxxSharedPtr.make(Packet), 0x3f8)
+    packet: CxxSharedPtr<Packet>;
+    @nativeField(int32_t, 0x480)
     packetId: MinecraftPacketIds;
-    // NetworkSystem::_sortAndPacketizeEvents before MinecraftPackets::createPacket
-    @nativeField(CxxSharedPtr.make(Packet), 0x1c8)
-    packet: CxxSharedPtr<Packet>; // NetworkSystem::_sortAndPacketizeEvents before MinecraftPackets::createPacket
-    @nativeField(ReadOnlyBinaryStream, 0x280)
-    stream: ReadOnlyBinaryStream; // after NetworkConnection::receivePacket
 }
 
 asmcode.createPacketRaw = proc["?createPacket@MinecraftPackets@@SA?AV?$shared_ptr@VPacket@@@std@@W4MinecraftPacketIds@@@Z"];
@@ -59,13 +61,13 @@ function onPacketRaw(rbp: OnPacketRBP, conn: NetworkConnection): PacketSharedPtr
         if (target === null || target.isEmpty()) throw Error("no listener but onPacketRaw fired.");
         const ni = (nethook.lastSender = conn.networkIdentifier);
         const s = rbp.stream;
-        const data = s.data;
-        const rawpacketptr = data.valueptr;
+        const rawpacketptr = s.viewPtr;
+        const rawpacketlen = s.viewLen;
 
         for (const listener of target.allListeners()) {
             const ptr = rawpacketptr.add();
             try {
-                if (listener(ptr, data.length, ni, packetId) === CANCEL) {
+                if (listener(ptr, rawpacketlen, ni, packetId) === CANCEL) {
                     return null;
                 }
             } catch (err) {
@@ -81,21 +83,21 @@ function onPacketRaw(rbp: OnPacketRBP, conn: NetworkConnection): PacketSharedPtr
 }
 const packetizeSymbol =
     "?_sortAndPacketizeEvents@NetworkSystem@@AEAA_NAEAVNetworkConnection@@V?$time_point@Usteady_clock@chrono@std@@V?$duration@_JU?$ratio@$00$0DLJKMKAA@@std@@@23@@chrono@std@@@Z";
-const packetBeforeSkipAddress = proc[packetizeSymbol].add(0x839); // after of packetAfter
-function onPacketBefore(rbp: OnPacketRBP, returnAddressInStack: StaticPointer, packetId: MinecraftPacketIds): void {
+function onPacketBefore(rbp: OnPacketRBP, conn: NetworkConnection, packetId: MinecraftPacketIds): number {
     try {
         const target = events.packetBefore(packetId);
         if (target === null || target.isEmpty()) throw Error("no listener but onPacketBefore fired.");
 
-        const ni = nethook.lastSender || asmcode.lastSenderNetId.as(NetworkConnection).networkIdentifier;
+        const ni = (nethook.lastSender = conn.networkIdentifier);
         const TypedPacket = PacketIdToType[packetId] || Packet;
         const packet = rbp.packet.p!;
         const typedPacket = packet.as(TypedPacket);
+        let cancelled = 0;
         try {
             for (const listener of target.allListeners()) {
                 try {
                     if (listener(typedPacket, ni, packetId) === CANCEL) {
-                        returnAddressInStack.setPointer(packetBeforeSkipAddress);
+                        cancelled = 1;
                     }
                 } catch (err) {
                     events.errorFire(err);
@@ -104,9 +106,11 @@ function onPacketBefore(rbp: OnPacketRBP, returnAddressInStack: StaticPointer, p
         } finally {
             decay(typedPacket);
         }
+        return cancelled;
     } catch (err) {
         remapAndPrintError(err);
     }
+    return 0;
 }
 function onPacketAfter(packet: Packet, conn: NetworkConnection, packetId: MinecraftPacketIds): void {
     try {
@@ -181,7 +185,6 @@ function onPacketSendInternal(handler: NetworkSystem, ni: NetworkIdentifier, pac
 }
 
 bedrockServer.withLoading().then(() => {
-    const packetHandleSymbol = "?handle@Packet@@QEAAXAEBVNetworkIdentifier@@AEAVNetEventCallback@@AEAV?$shared_ptr@VPacket@@@std@@@Z";
     const sendToClientsSymbol =
         "?sendToClients@LoopbackPacketSender@@UEAAXAEBV?$vector@UNetworkIdentifierWithSubId@@V?$allocator@UNetworkIdentifierWithSubId@@@std@@@std@@AEBVPacket@@@Z";
 
@@ -190,56 +193,44 @@ bedrockServer.withLoading().then(() => {
     procHacker.patching(
         "hook-packet-raw",
         packetizeSymbol,
-        0x2f5,
+        0x1151,
         asmcode.packetRawHook, // original code depended
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x8B, 0x95, 0xC0, 0x01, 0x00, 0x00,        // mov edx,dword ptr ss:[rbp+1C0]
-            0x48, 0x8D, 0x8D, 0xC8, 0x01, 0x00, 0x00,  // lea rcx,qword ptr ss:[rbp+1C8]
-            0xE8, null, null, null, null,              // call <bedrock_server.public: static class std::shared_ptr<class Packet> __cdecl MinecraftPackets::createPacket
+            0x48, 0x8D, 0x8D, 0xF8, 0x03, 0x00, 0x00,  // lea rcx, qword ptr ss:[rbp+3f8]
+            0x8B, 0x95, 0x80, 0x04, 0x00, 0x00,        // mov edx, dword ptr ss:[rbp+480]
+            0xE8, null, null, null, null,              // call MinecraftPackets::createPacket
             0x90,                                      // nop
         ],
     );
 
-    // hook before
-    asmcode.onPacketBefore = makefunc.np(onPacketBefore, void_t, { name: "onPacketBefore" }, OnPacketRBP, StaticPointer, int32_t, NetworkConnection);
+    // hook before & after (combined around IPacketHandlerDispatcher::handle)
+    asmcode.onPacketBefore = makefunc.np(onPacketBefore, int32_t, { name: "onPacketBefore" }, OnPacketRBP, NetworkConnection, int32_t);
+    asmcode.onPacketAfter = makefunc.np(onPacketAfter, void_t, { name: "onPacketAfter" }, Packet, NetworkConnection, int32_t);
+    asmcode.__guard_dispatch_icall_fptr = proc["__guard_dispatch_icall_fptr"].getPointer();
 
-    asmcode.packetBeforeOriginal = proc["<lambda_64a71bea114986e8e17d2f982ce4525e>::operator()"];
     procHacker.patching(
-        "hook-packet-before",
+        "hook-packet-before-after",
         packetizeSymbol,
-        0x3a4,
-        asmcode.packetBeforeHook, // original code depended
+        0x19ee,
+        asmcode.packetHandleHook, // original code depended
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x48, 0x8D, 0x95, 0x80, 0x00, 0x00, 0x00,  // lea rdx,qword ptr ss:[rbp+80]
-            0x48, 0x8D, 0x4D, 0x30,                    // lea rcx,qword ptr ss:[rbp+30]
-            0xE8, null, null, null, null,              // call <bedrock_server.<lambda_64a71bea114986e8e17d2f982ce4525e>::operator()>
-        ],
-    );
-
-    // hook after
-    asmcode.onPacketAfter = makefunc.np(onPacketAfter, void_t, null, Packet, NetworkConnection, int32_t);
-    asmcode.handlePacket = proc[packetHandleSymbol];
-    asmcode.__guard_dispatch_icall_fptr = proc["__guard_dispatch_icall_fptr"].getPointer();
-
-    procHacker.patching(
-        "hook-packet-after",
-        packetizeSymbol,
-        0x7df,
-        asmcode.packetAfterHook, // original code depended
-        Register.rdx,
-        true,
-        // prettier-ignore
-        [
-            0x4C, 0x8B, 0xC6,                          // mov r8,rsi
-            0x49, 0x8B, 0xD6,                          // mov rdx,r14
-            0x48, 0x8B, 0x40, 0x08,                    // mov rax,qword ptr ds:[rax+8]
-            0xFF, 0x15, null, null, null, null,        // call qword ptr ds:[<__guard_dispatch_icall_fptr>]
+            0x48, 0x8B, 0x85, 0xF8, 0x03, 0x00, 0x00,  // mov rax, qword ptr [rbp+3f8]
+            0x48, 0x8B, 0x48, 0x20,                    // mov rcx, qword ptr [rax+20]
+            0x48, 0x85, 0xC9,                          // test rcx, rcx
+            0x74, 0x1F,                                // je +0x1f
+            0x48, 0x8B, 0x01,                          // mov rax, qword ptr [rcx]
+            0x48, 0x8B, 0x40, 0x08,                    // mov rax, qword ptr [rax+8]
+            0x4C, 0x89, 0xF2,                          // mov rdx, r14
+            0x4C, 0x8B, 0x85, 0x18, 0x04, 0x00, 0x00,  // mov r8, qword ptr [rbp+418]
+            0x4C, 0x8D, 0x8D, 0xF8, 0x03, 0x00, 0x00,  // lea r9, [rbp+3f8]
+            0xFF, 0x15, null, null, null, null,        // call qword ptr [__guard_dispatch_icall_fptr]
+            0x90,                                      // nop
         ],
     );
 
@@ -247,24 +238,24 @@ bedrockServer.withLoading().then(() => {
     asmcode.onPacketSend = makefunc.np(onPacketSend, int32_t, null, int32_t, NetworkIdentifier, Packet);
     asmcode.sendOriginal = procHacker.hookingRaw("?send@NetworkSystem@@QEAAXAEBVNetworkIdentifier@@AEBVPacket@@W4SubClientId@@@Z", asmcode.packetSendHook);
 
-    asmcode.packetSendAllCancelPoint = proc[sendToClientsSymbol].add(0x11e); // jump to after NetworkSystem::_sendInternal
+    asmcode.packetSendAllCancelPoint = proc[sendToClientsSymbol].add(0x1df); // add rbx, 0xb8
+    asmcode.packetSendAllSendOnlyPoint = proc[sendToClientsSymbol].add(0x1c9); // cached sendInternal
 
     // hook send all
     procHacker.patching(
         "hook-packet-send-all",
         sendToClientsSymbol,
-        0xb4,
+        0x1eb,
         asmcode.packetSendAllHook, // original code depended
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x49, 0x8B, 0x04, 0x24,                     // mov rax,qword ptr ds:[r12]
-            0x49, 0x8B, 0xCC,                           // mov rcx,r12
-            0x0F, 0xB6, 0xBB, 0xA0, 0x00, 0x00, 0x00,   // movzx edi,byte ptr ds:[rbx+A0]
-            0x41, 0x0F, 0xB6, 0x74, 0x24, 0x10,         // movzx esi,byte ptr ds:[r12+10]
-            0x48, 0x8b, 0x40, 0x08,                     // mov rax, qword ptr ds:[rax+8]
-            0xFF, 0x15, null, null, null, null,         // call qword ptr ds:[<__guard_dispatch_icall_fptr>]
+            0x4D, 0x85, 0xE4,                               // test r12, r12
+            0x74, 0x11,                                     // je 0xc04dd1
+            0x0F, 0xB6, 0x83, 0xB0, 0x00, 0x00, 0x00,       // movzx eax, byte ptr [rbx+0xb0]
+            0x41, 0x3A, 0x84, 0x24, 0xB0, 0x00, 0x00, 0x00, // cmp al, byte ptr [r12+0xb0]
+            0x74, 0xC8,                                     // je 0xc04d99
         ],
     );
 

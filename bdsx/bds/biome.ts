@@ -29,7 +29,7 @@ export enum VanillaBiomeTypes {
 export class Biome extends AbstractClass {
     @nativeField(VoidPointer)
     vftable: VoidPointer;
-    @nativeField(CxxString)
+    @nativeField(CxxString, 0x198) // Biome::mHash.mStr (mHash at 0x190)
     name: CxxString;
 
     /**

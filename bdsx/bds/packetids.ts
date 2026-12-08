@@ -19,12 +19,13 @@ export enum MinecraftPacketIds { // int32_t
     AddActor = 0x0d,
     RemoveActor = 0x0e,
     AddItemActor = 0x0f,
-    // UNUSED_PLS_USE_ME = 0x10, // DEPRECATED
+    ServerPlayerPostMovePosition = 0x10,
     TakeItemActor = 0x11,
     MoveActorAbsolute = 0x12,
     MovePlayer = 0x13,
-    /** @deprecated use PassengerJump, follow the real class name */
+    /** @deprecated Removed from the 1.26.66 packet factory. */
     RiderJump = 0x14,
+    /** @deprecated Removed from the 1.26.66 packet factory. */
     PassengerJump = 0x14,
     UpdateBlock = 0x15,
     AddPainting = 0x16,
@@ -72,6 +73,7 @@ export enum MinecraftPacketIds { // int32_t
     /** @deprecated removed */
     AdventureSettings = 0x37,
     BlockActorData = 0x38,
+    /** @deprecated Removed from the 1.26.66 packet factory. */
     PlayerInput = 0x39,
     LevelChunk = 0x3a,
     SetCommandsEnabled = 0x3b,
@@ -193,7 +195,9 @@ export enum MinecraftPacketIds { // int32_t
     CameraShake = 0x9f,
     PlayerFog = 0xa0,
     CorrectPlayerMovePrediction = 0xa1,
+    /** @deprecated use ItemRegistry, follow the real class name */
     ItemComponent = 0xa2,
+    ItemRegistry = 0xa2,
     /** @deprecated removed */
     FilterText = 0xa3,
     ClientboundDebugRenderer = 0xa4,
@@ -210,6 +214,8 @@ export enum MinecraftPacketIds { // int32_t
     CreatePhoto = 0xab,
     UpdateSubChunkBlocks = 0xac,
     // PhotoInfoRequest = 0xad,
+    SubChunk = 0xae,
+    SubChunkRequest = 0xaf,
     PlayerStartItemCooldown = 0xb0,
     ScriptMessage = 0xb1,
     CodeBuilderSource = 0xb2,
@@ -231,7 +237,6 @@ export enum MinecraftPacketIds { // int32_t
     GameTestRequest = 0xc2,
     GameTestResults = 0xc3,
     UpdateClientInputLocks = 0xc4,
-    /** @deprecated skip Packet ends */
     // ClientCheatAbility = 0xc5, // removed
     /** @deprecated skip Packet ends */
     CameraPresetsPacket = 0xc6,
@@ -242,8 +247,9 @@ export enum MinecraftPacketIds { // int32_t
     /** @deprecated skip Packet ends */
     CameraInstructionPacket = 0x12c,
     CameraInstruction = 0x12c,
-    /** @deprecated skip Packet ends */
+    /** @deprecated Removed from the 1.26.66 packet factory. */
     CompressedBiomeDefinitionListPacket = 0x12d,
+    /** @deprecated Removed from the 1.26.66 packet factory. */
     CompressedBiomeDefinitionList = 0x12d,
     /** @deprecated skip Packet ends */
     TrimDataPacket = 0x12e,
@@ -257,7 +263,63 @@ export enum MinecraftPacketIds { // int32_t
     SetPlayerInventoryOptions = 0x133,
     SetHud = 0x134,
     AwardAchievement = 0x135,
+    /** Alias for ClientboundCloseForm. */
+    ClientboundCloseScreen = 0x136,
+    ClientboundCloseForm = 0x136,
+    // ClientboundLoadingScreen = 0x137, // deprecated
+    ServerboundLoadingScreen = 0x138,
+    JigsawStructureData = 0x139,
+    CurrentStructureFeature = 0x13a,
+    ServerboundDiagnostics = 0x13b,
+    CameraAimAssist = 0x13c,
+    ContainerRegistryCleanup = 0x13d,
+    MovementEffect = 0x13e,
+    // SetMovementAuthorityMode = 0x13f, // deprecated
+    CameraAimAssistPresets = 0x140,
+    ClientCameraAimAssist = 0x141,
+    ClientMovementPredictionSync = 0x142,
+    UpdateClientOptions = 0x143,
+    /** @deprecated Removed from the 1.26.66 packet factory. */
+    PlayerVideoCapture = 0x144,
+    PlayerUpdateEntityOverrides = 0x145,
+    PlayerLocation = 0x146,
+    ClientboundControlSchemeSet = 0x147,
+    PrimitiveShapes = 0x148,
+    ServerboundPackSettingChange = 0x149,
+    ClientboundDataStore = 0x14a,
+    /** Alias for GraphicsOverrideParameter. */
+    GraphicsParameterOverride = 0x14b,
+    GraphicsOverrideParameter = 0x14b,
+    ServerboundDataStore = 0x14c,
+    ClientboundDataDrivenUIShowScreen = 0x14d,
+    ClientboundDataDrivenUICloseScreen = 0x14e,
+    ClientboundDataDrivenUIReload = 0x14f,
+    ClientboundTextureShift = 0x150,
+    VoxelShapes = 0x151,
+    CameraSpline = 0x152,
+    CameraAimAssistActorPriority = 0x153,
+    ResourcePacksReadyForValidation = 0x154,
+    LocatorBar = 0x155,
+    PartyChanged = 0x156,
+    ServerboundDataDrivenScreenClosed = 0x157,
+    SyncWorldClocks = 0x158,
+    ClientboundAttributeLayerSync = 0x159,
+    ServerStoreInfo = 0x15a,
+    ServerPresenceInfo = 0x15b,
+    ClientboundUpdateSoundData = 0x15c,
+    SendPartyDestinationCookie = 0x15d,
+    PartyDestinationCookieResponse = 0x15e,
+    SetPlayerFurnaceOptions = 0x15f,
+    RecordStarted = 0x160,
+    ClientboundMatchmakingState = 0x161,
+    ServerboundStonecutterSetRecipe = 0x162,
+    ClientboundStonecutterSetRecipe = 0x163,
+    ServerboundMatchmakingCancel = 0x164,
+    SetPassengerOfBlock = 0x165,
+    ServerboundCursorItemDrag = 0x166,
+    ClientboundPlayAudioContent = 0x167,
+    ServerboundRegisterAudioContent = 0x168,
 
-    // EndId = 0x136
+    // EndId = 0x169
 }
 (MinecraftPacketIds as any).__proto__ = null;

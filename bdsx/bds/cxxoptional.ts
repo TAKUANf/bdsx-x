@@ -25,6 +25,7 @@ export abstract class CxxOptional<T> extends NativeClass {
 
     static make<T>(type: Type<T>): CxxOptionalType<T> {
         return Singleton.newInstance(CxxOptional, type, () => {
+            const isClassType = (type as any).prototype instanceof NativeClass;
             @nativeClass()
             class OptionalImpl extends CxxOptional<T> {
                 @nativeField(type, { noInitialize: true })
@@ -58,6 +59,12 @@ export abstract class CxxOptional<T> extends NativeClass {
                 setValue(value: NullPtrable<T> | undefined): void {
                     if (value === undefined) {
                         this.reset();
+                    } else if (isClassType) {
+                        if (!(value instanceof NativeClass)) throw new TypeError("Expected a native object for a by-value optional");
+                        if (this._hasValue && this.equalsptr(value)) return;
+                        this.reset();
+                        type[NativeType.ctor_copy](this as any, value as any);
+                        this._hasValue = true;
                     } else {
                         this.initValue();
                         this._value = value!;

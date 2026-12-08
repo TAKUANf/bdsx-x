@@ -22,12 +22,6 @@ const breakBeforeCallNativeFunction: (stackSize: number, writer: (stackptr: Nati
 const callJsFunction = asmcode.callJsFunction;
 
 function initFunctionMap(): void {
-    function chakraCoreToDef(funcName: keyof typeof asmcode): void {
-        (asmcode as any)[funcName] = cgate.GetProcAddress(chakraCoreDll, funcName);
-    }
-
-    const chakraCoreDll = cgate.GetModuleHandleW("ChakraCore.dll");
-
     asmcode.GetCurrentThreadId = dllraw.kernel32.GetCurrentThreadId;
     asmcode.uv_async_alloc = uv_async.alloc;
     asmcode.uv_async_post = uv_async.post;
@@ -38,12 +32,14 @@ function initFunctionMap(): void {
     asmcode.js_undefined = chakraUtil.asJsValueRef(undefined);
     asmcode.runtimeErrorRaise = runtimeError.raise;
 
-    chakraCoreToDef("JsNumberToInt");
-    chakraCoreToDef("JsCallFunction");
-    chakraCoreToDef("JsConstructObject");
-    chakraCoreToDef("JsGetAndClearException");
+    asmcode.JsNumberToInt = chakraUtil.JsNumberToInt;
+    asmcode.JsCallFunction = chakraUtil.JsCallFunction;
+    asmcode.JsConstructObject = chakraUtil.JsConstructObject;
+    asmcode.JsGetAndClearException = chakraUtil.JsGetAndClearException;
+    asmcode.callJsFunctionBridge = chakraUtil.callJsFunctionBridge;
     asmcode.pointer_js2class = chakraUtil.pointer_js2class;
     asmcode.jshook_fireError = jshook.fireErrorPointer;
+    chakraUtil.JsAddRef(NativePointer);
     asmcode.NativePointer = chakraUtil.asJsValueRef(NativePointer);
 }
 
@@ -298,17 +294,35 @@ export namespace makefunc {
         return ptr;
     }
 
+    const npThunkHandles = new Map<string, VoidPointer>();
+
     export function npRaw(func: (stackptr: NativePointer) => void, onError: VoidPointer, opts?: { name?: string; nativeDebugBreak?: boolean } | null): VoidPointer {
         chakraUtil.JsAddRef(func);
+        const handle = chakraUtil.asJsValueRef(func);
         const code = asm();
         if (opts == null) opts = {};
         if (opts.nativeDebugBreak) code.debugBreak();
-        return code
-            .mov_r_c(Register.r10, chakraUtil.asJsValueRef(func))
+        const thunkPtr = code
+            .mov_r_c(Register.r10, handle)
             .mov_r_c(Register.r11, onError)
             .jmp64(callJsFunction, Register.rax)
             .unwind()
             .alloc(opts.name || func.name || `#np_call`);
+        npThunkHandles.set(thunkPtr.getAddressBin(), handle);
+        return thunkPtr;
+    }
+
+    /**
+     * Release the HandleTable pin held by a thunk created with makefunc.np / makefunc.npRaw,
+     * allowing the underlying JS callback to be garbage-collected by V8.
+     */
+    export function npRelease(thunkPtr: VoidPointer): boolean {
+        const key = thunkPtr.getAddressBin();
+        const handle = npThunkHandles.get(key);
+        if (!handle) return false;
+        npThunkHandles.delete(key);
+        chakraUtil.releaseHandle(handle);
+        return true;
     }
 
     /**
@@ -420,6 +434,75 @@ export namespace makefunc {
         return npRaw(gen.generate(), options.crossThread ? asmcode.jsend_crossthread : options.onError || asmcode.jsend_crash, options);
     }
 
+    const DirectKind = {
+        Void: 0,
+        Bool: 1,
+        Int8: 2,
+        Uint8: 3,
+        Int16: 4,
+        Uint16: 5,
+        Int32: 6,
+        Uint32: 7,
+        Int64Float: 8,
+        Uint64Float: 9,
+        Float32: 10,
+        Float64: 11,
+        Pointer: 12,
+    } as const;
+
+    let directTypeMap: Map<Paramable, number> | null = null;
+    const getDirectTypeMap = (): Map<Paramable, number> | null => {
+        if (directTypeMap !== null) return directTypeMap;
+        const nt = require("./nativetype") as typeof import("./nativetype");
+        if (!nt || !nt.int32_t || !nt.float64_t) return null;
+        const map = new Map<Paramable, number>();
+        map.set(nt.void_t, DirectKind.Void);
+        map.set(nt.bool_t, DirectKind.Bool);
+        map.set(nt.int8_t, DirectKind.Int8);
+        map.set(nt.uint8_t, DirectKind.Uint8);
+        map.set(nt.int16_t, DirectKind.Int16);
+        map.set(nt.uint16_t, DirectKind.Uint16);
+        map.set(nt.int32_t, DirectKind.Int32);
+        map.set(nt.long_t, DirectKind.Int32);
+        map.set(nt.uint32_t, DirectKind.Uint32);
+        map.set(nt.ulong_t, DirectKind.Uint32);
+        map.set(nt.int64_as_float_t, DirectKind.Int64Float);
+        map.set(nt.uint64_as_float_t, DirectKind.Uint64Float);
+        map.set(nt.float32_t, DirectKind.Float32);
+        map.set(nt.float64_t, DirectKind.Float64);
+        directTypeMap = map;
+        return map;
+    };
+
+    const classifyDirectType = (type: Paramable, isReturn: boolean): number => {
+        if (type[paramHasSpace] || type[registerDirect]) return -1;
+        const map = getDirectTypeMap();
+        if (map !== null) {
+            const k = map.get(type);
+            if (k !== undefined) {
+                if (!isReturn && (k === DirectKind.Void || k === DirectKind.Float32 || k === DirectKind.Float64)) {
+                    return -1;
+                }
+                return k;
+            }
+        }
+        if (
+            (type === (VoidPointer as any) || (typeof type === "function" && isBaseOf(type, VoidPointer))) &&
+            type[setToParam] === VoidPointer[setToParam] &&
+            type[getFromParam] === VoidPointer[getFromParam] &&
+            type.isTypeOfWeak === VoidPointer.isTypeOfWeak
+        ) {
+            // The general path looks getFromParam up at every call, so it sees a resolver that a class gets
+            // later (NativeClass.setResolver). The direct path would keep constructing the declared class.
+            // Only the core pointer classes are taken as a result type here.
+            if (isReturn && type !== (VoidPointer as any) && type !== (StaticPointer as any) && type !== (NativePointer as any)) {
+                return -1;
+            }
+            return DirectKind.Pointer;
+        }
+        return -1;
+    };
+
     /**
      * make the native function as a JS function.
      *
@@ -436,6 +519,47 @@ export namespace makefunc {
 
         const returnTypeResolved = remapType(returnType);
         const paramsTypeResolved = params.map(remapType);
+
+        if (
+            !(functionPointer instanceof Array) &&
+            !options.structureReturn &&
+            !options.nativeDebugBreak &&
+            !options.jsDebugBreak &&
+            typeof chakraUtil.createDirectNativeFunction === "function"
+        ) {
+            if (!(functionPointer instanceof VoidPointer)) {
+                throw TypeError(`arg1, expected=*Pointer, actual=${functionPointer}`);
+            }
+            const hasThis = options.this != null;
+            const thisOk =
+                !hasThis ||
+                (options.this !== undefined &&
+                    !options.this[registerDirect] &&
+                    !options.this[paramHasSpace] &&
+                    options.this[setToParam] === VoidPointer[setToParam]);
+            const totalNativeArgs = paramsTypeResolved.length + (hasThis ? 1 : 0);
+            if (thisOk && totalNativeArgs <= 8) {
+                const retKind = classifyDirectType(returnTypeResolved, true);
+                if (retKind >= 0) {
+                    let allOk = true;
+                    const paramKinds: number[] = new Array(paramsTypeResolved.length);
+                    for (let i = 0; i < paramsTypeResolved.length; i++) {
+                        const pk = classifyDirectType(paramsTypeResolved[i], false);
+                        if (pk < 0) {
+                            allOk = false;
+                            break;
+                        }
+                        paramKinds[i] = pk;
+                    }
+                    if (allOk) {
+                        const retCtor = retKind === DirectKind.Pointer ? returnTypeResolved : undefined;
+                        const directFn = chakraUtil.createDirectNativeFunction(functionPointer, retKind, paramKinds, hasThis, retCtor, options.name) as any;
+                        directFn.pointer = functionPointer;
+                        return directFn;
+                    }
+                }
+            }
+        }
 
         let countOnCpp = params.length;
         if (options.this != null) countOnCpp++;

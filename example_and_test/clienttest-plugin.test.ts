@@ -34,7 +34,7 @@ async function testClientTestPlugin(): Promise<void> {
 
     const report = JSON.parse(fs.readFileSync(file, "utf8"));
     strictEqual(report.plugin, "@bdsx/clienttest");
-    strictEqual(report.bdsVersion, "1.26.66.1");
+    strictEqual(report.bdsVersion, "1.26.70.3");
     strictEqual(report.subject.simulated, true);
     const status = (id: string): string => {
         const check = report.checks.find((item: { id: string }) => item.id === id);

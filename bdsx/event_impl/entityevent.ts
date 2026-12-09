@@ -206,16 +206,28 @@ events.playerUseItem.setInstaller(() => {
 events.itemUse.setInstaller(() => {
     // ItemStack::use(Player&) is inlined into GameMode::useItem, which checks the item cooldown and
     // calls Item::use for the game mode's own player, so a replaced event.player is not used.
-    function onItemUse(gameMode: GameMode, itemStack: ItemStack, handSlot: uint8_t): boolean {
+    // BDS 1.26.70: the function returns 8 bytes through a hidden pointer, an int32 code at +0 and at +4 the bool
+    // that it returned before. When it does not use the item, the server itself writes the code 3 and false.
+    function onItemUse(gameMode: GameMode, result: StaticPointer, itemStack: ItemStack, handSlot: uint8_t): StaticPointer {
         const event = new ItemUseEvent(itemStack, gameMode.actor);
         const canceled = events.itemUse.fire(event) === CANCEL;
         decay(itemStack);
         if (canceled) {
-            return false;
+            result.setInt32(3, 0);
+            result.setUint8(0, 4);
+            return result;
         }
-        return _onItemUse(gameMode, event.itemStack, handSlot);
+        return _onItemUse(gameMode, result, event.itemStack, handSlot);
     }
-    const _onItemUse = procHacker.hooking("?useItem@GameMode@@UEAA_NAEAVItemStack@@W4HandSlot@@@Z", bool_t, null, GameMode, ItemStack, uint8_t)(onItemUse);
+    const _onItemUse = procHacker.hooking(
+        "GameMode::useItem (GameMode*, result*, ItemStack&, HandSlot)",
+        StaticPointer,
+        null,
+        GameMode,
+        StaticPointer,
+        ItemStack,
+        uint8_t,
+    )(onItemUse);
 });
 
 events.itemUseOnBlock.setInstaller(() => {
@@ -310,28 +322,31 @@ events.entityHurt.setInstaller(() => {
 
 events.entityHealthChange.setInstaller(() => {
     // HealthAttributeDelegate keeps its Mob at +0x18. change() returns the health to apply as a
-    // std::optional<float> through the pointer passed as the second argument.
+    // std::optional<float> through the pointer passed as the second argument. BDS 1.26.70 added a sixth
+    // argument, a pointer that the function reads a flag from; it passes through unchanged.
     function onEntityHealthChange(
         attributeDelegate: NativePointer,
         result: StaticPointer,
         oldHealth: number,
         newHealth: number,
         attributeBuffInfo: VoidPointer,
+        arg6: VoidPointer,
     ): StaticPointer {
         const actor = Actor[makefunc.getFromParam](attributeDelegate, 0x18);
         const event = new EntityHealthChangeEvent(actor, oldHealth, newHealth);
         events.entityHealthChange.fire(event);
         attributeDelegate.setPointer(event.entity, 0x18);
-        return _onEntityHealthChange(attributeDelegate, result, event.oldHealth, event.newHealth, attributeBuffInfo);
+        return _onEntityHealthChange(attributeDelegate, result, event.oldHealth, event.newHealth, attributeBuffInfo, arg6);
     }
     const _onEntityHealthChange = procHacker.hooking(
-        "?change@HealthAttributeDelegate@@UEAA?AV?$optional@M@std@@MMAEBVAttributeBuff@@@Z",
+        "HealthAttributeDelegate::change (HealthAttributeDelegate*, std::optional<float>*, float, float, AttributeBuff const&, arg6*)",
         StaticPointer,
         null,
         NativePointer,
         StaticPointer,
         float32_t,
         float32_t,
+        VoidPointer,
         VoidPointer,
     )(onEntityHealthChange);
 });
@@ -585,7 +600,7 @@ events.playerJoin.setInstaller(() => {
         )((callback, identifier, packet) => {
             const handler = callback.subAs(ServerNetworkHandler, 0x10);
             const player = handler._getServerPlayer(identifier.as(NetworkIdentifier), packet.getUint8(0x10));
-            if (player !== null && !player.as(StaticPointer).getBoolean(0xddf)) {
+            if (player !== null && !player.as(StaticPointer).getBoolean(0xe1f)) {
                 events.playerJoin.fire(new PlayerJoinEvent(player, false));
             }
             handle(callback, identifier, packet);

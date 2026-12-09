@@ -64,7 +64,6 @@ class Liner {
 
 let launched = false;
 let closed = false;
-let hasRakPeer = false;
 const loadingIsFired = DeferPromise.make<void>();
 const openIsFired = DeferPromise.make<void>();
 
@@ -132,7 +131,7 @@ function patchForStdio(): void {
         // it's hard to replace with the normal hooking method because of it has the lambda call inside.
         "hook-command-output",
         "?send@CommandOutputSender@@UEAAXAEBVCommandOrigin@@AEBVCommandOutput@@@Z",
-        0x19a,
+        0x1ba,
         asmcode.CommandOutputSenderHook,
         Register.rax,
         true,
@@ -151,19 +150,19 @@ function patchForStdio(): void {
         "?runDedicatedServerLoop@DedicatedServer@@AEAA?AW4StartResult@1@AEAVFilePathManager@Core@@AEAVPropertiesSettings@@AEAVLevelSettings@@AEAVAllowListFile@@AEAV?$unique_ptr@VPermissionsFile@@U?$default_delete@VPermissionsFile@@@std@@@std@@@Z";
     asmcode.commandQueue = commandQueue;
     asmcode.MultiThreadQueueTryDequeue = MultiThreadQueue.tryDequeue;
-    asmcode.consoleInputDequeuedPoint = proc[runLoopSymbol].add(0xa821);
-    asmcode.consoleInputEmptyPoint = proc[runLoopSymbol].add(0xa9c8);
+    asmcode.consoleInputDequeuedPoint = proc[runLoopSymbol].add(0xa7d1);
+    asmcode.consoleInputEmptyPoint = proc[runLoopSymbol].add(0xa978);
     procHacker.patching(
         "hook-stdin-command",
         runLoopSymbol,
-        0xa6d9,
+        0xa68c,
         asmcode.ConsoleInputReader_getLine_hook,
         Register.rax,
         false,
         // prettier-ignore
         [
-            0x48, 0x8B, 0x85, 0x08, 0x1D, 0x00, 0x00, // mov rax, [rbp+0x1d08]
-            0x48, 0x8B, 0x40, 0x50,                   // mov rax, [rax+0x50]
+            0x48, 0x8B, 0x85, 0xC8, 0x1C, 0x00, 0x00, // mov rax, [rbp+0x1cc8]
+            0x48, 0x8B, 0x40, 0x58,                   // mov rax, [rax+0x58]
             0x48, 0x8B, 0x38,                         // mov rdi, [rax]
         ],
     );
@@ -244,9 +243,6 @@ function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void
         decay(bedrockServer.commandRegistry);
         decay(bedrockServer.gameRules);
         decay(bedrockServer.connector);
-        if (hasRakPeer) {
-            decay(bedrockServer.rakPeer);
-        }
         decay(bedrockServer.commandOutputSender);
         decay(bedrockServer.nonOwnerPointerServerNetworkHandler);
         decay(bedrockServer.structureManager);
@@ -295,11 +291,11 @@ function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void
     /**
      * it hooks the sleep part of the server and inject the node message loop.
      */
-    asmcode.updateLoopBack = proc[gameThreadSymbol].add(0x413);
+    asmcode.updateLoopBack = proc[gameThreadSymbol].add(0x4a3);
     procHacker.patching(
         "update-hook",
         gameThreadSymbol,
-        0xeb1,
+        0xfd1,
         asmcode.updateWithSleep,
         Register.rax,
         false,
@@ -323,12 +319,6 @@ function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void
                 if (stoppingBeforeOpen) return;
 
                 const Level$getGameRules = procHacker.js("?getGameRules@Level@@UEAAAEAVGameRules@@XZ", GameRules, null, Level);
-                const RakNetConnector$getPeer = procHacker.js(
-                    "?getPeer@RakNetConnector@@UEAAPEAVRakPeerInterface@RakNet@@XZ",
-                    RakNet.RakPeer,
-                    null,
-                    RakNetConnector,
-                );
                 const Minecraft$getServerNetworkHandler = procHacker.js(
                     "?getServerNetworkHandler@Minecraft@@QEAA?AV?$NonOwnerPointer@VServerNetworkHandler@@@Bedrock@@XZ",
                     Bedrock.NonOwnerPointer.make(nimodule.ServerNetworkHandler),
@@ -337,29 +327,23 @@ function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void
 
                 thisGetter.finish();
                 const { dedicatedServer } = instances;
-                const minecraft = (serverInstance as any as StaticPointer).getPointerAs(bd_server.Minecraft, 0xb8);
-                const serverNetworkSystem = (serverInstance as any as StaticPointer).getPointerAs(ServerNetworkSystem, 0xc0);
+                const minecraft = (serverInstance as any as StaticPointer).getPointerAs(bd_server.Minecraft, 0xc0);
+                const serverNetworkSystem = (serverInstance as any as StaticPointer).getPointerAs(ServerNetworkSystem, 0xc8);
                 const networkSystem = serverNetworkSystem.networkSystem;
 
-                const gameSession = (minecraft as any as StaticPointer).getPointerAs(StaticPointer, 0xd0);
+                const gameSession = (minecraft as any as StaticPointer).getPointerAs(StaticPointer, 0xe0);
                 const level = gameSession.getPointerAs(ServerLevel, 0x40);
                 const nonOwnerPointerServerNetworkHandler = Minecraft$getServerNetworkHandler.call(minecraft);
                 networkHandlerReference = nonOwnerPointerServerNetworkHandler;
-                const minecraftCommands = (minecraft as any as StaticPointer).getPointerAs(MinecraftCommands, 0xc8);
+                const minecraftCommands = (minecraft as any as StaticPointer).getPointerAs(MinecraftCommands, 0xd8);
                 bdsxEqualsAssert(minecraftCommands.vftable, proc["??_7MinecraftCommands@@6B@"], "Invalid minecraftCommands instance");
 
                 const commandRegistry = (minecraftCommands as any as StaticPointer).getPointerAs(CommandRegistry, 0x10);
                 const gameRules = Level$getGameRules(level);
 
                 const connector = (networkSystem as any as StaticPointer).getPointerAs(RakNetConnector, 0x100);
-                let rakPeer: RakNet.RakPeer;
-                if (connector.vftable.equals(proc["??_7RakNetConnector@@6BConnector@@@"])) {
-                    rakPeer = RakNetConnector$getPeer(connector);
-                    bdsxEqualsAssert(rakPeer.vftable, proc["??_7RakPeer@RakNet@@6BRakPeerInterface@1@@"], "Invalid rakPeer");
-                    hasRakPeer = true;
-                } else {
-                    rakPeer = createAbstractObject("RakPeer is unavailable when transport=nethernet in server.properties");
-                }
+                // BDS 1.26.70 removed the RakNet transport: the connector is the NetherNet one and there is no RakPeer.
+                const rakPeer: RakNet.RakPeer = createAbstractObject("RakPeer is unavailable: BDS 1.26.70 removed the RakNet transport");
 
                 const commandOutputSender = (minecraftCommands as any as StaticPointer).getPointerAs(CommandOutputSender, 0x18);
                 const serverNetworkHandler = nonOwnerPointerServerNetworkHandler.get()!;
@@ -428,14 +412,15 @@ function _launch(asyncResolve: () => void, asyncReject: (error: unknown) => void
     procHacker.patching(
         "hook-server-thread-started",
         gameThreadSymbol,
-        0x2be,
+        0x324,
         asmcode.serverThreadStartedHook,
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x4C, 0x89, 0xB5, 0xA8, 0x00, 0x00, 0x00, // mov qword ptr [rbp+0xa8], r14
-            0x4C, 0x89, 0xF2,                         // mov rdx, r14
+            0x4C, 0x89, 0xBD, 0x98, 0x00, 0x00, 0x00, // mov qword ptr [rbp+0x98], r15
+            0x48, 0x89, 0xF1,                         // mov rcx, rsi
+            0x4C, 0x89, 0xFA,                         // mov rdx, r15
             0xE8, null, null, null, null,             // call EventCoordinator::processEvent
         ],
     );

@@ -1,6 +1,9 @@
 import { deepStrictEqual, notStrictEqual, ok, strictEqual } from "assert";
+import { DimensionId } from "bdsx/bds/actor";
+import { Block } from "bdsx/bds/block";
 import { BlockPos, Vec3 } from "bdsx/bds/blockpos";
 import { Difficulty, Level } from "bdsx/bds/level";
+import { CommandResultType } from "bdsx/commandresult";
 import { CANCEL } from "bdsx/common";
 import { VoidPointer } from "bdsx/core";
 import { events } from "bdsx/event";
@@ -22,6 +25,44 @@ section("level state", () => {
     strictEqual(level.getDifficulty(), otherDifficulty);
     level.setDifficulty(difficulty);
     strictEqual(level.getDifficulty(), difficulty);
+
+    // LevelData holds the difficulty and the weather; the weather command writes the times as they are given.
+    const data = level.getLevelData();
+    strictEqual(data.getGameDifficulty(), difficulty);
+    data.setGameDifficulty(otherDifficulty);
+    strictEqual(level.getDifficulty(), otherDifficulty);
+    data.setGameDifficulty(difficulty);
+    const command = (text: string): boolean => bedrockServer.executeCommand(text, CommandResultType.Data).isSuccess();
+    ok(command("weather rain 5000"));
+    ok(data.getRainTime() > 4900 && data.getRainTime() <= 5000, `rain time ${data.getRainTime()}`);
+    ok(command("weather thunder 3000"));
+    ok(data.getLightningTime() > 2900 && data.getLightningTime() <= 3000, `lightning time ${data.getLightningTime()}`);
+    ok(data.getRainLevel() >= 0 && data.getRainLevel() <= 1, `rain level ${data.getRainLevel()}`);
+    ok(data.getLightningLevel() >= 0 && data.getLightningLevel() <= 1, `lightning level ${data.getLightningLevel()}`);
+    data.setRainLevel(0.25);
+    strictEqual(data.getRainLevel(), 0.25);
+    ok(command("weather clear"));
+
+    // The height range of each dimension, and the player limit that the list command reports.
+    const heights = [DimensionId.Overworld, DimensionId.Nether, DimensionId.TheEnd].map(id => {
+        const dimension = level.getDimension(id);
+        return dimension === null ? null : [dimension.getMinHeight(), dimension.getHeight()];
+    });
+    deepStrictEqual(heights[0], [-64, 320]);
+    if (heights[1] !== null) deepStrictEqual(heights[1], [0, 128]);
+    if (heights[2] !== null) deepStrictEqual(heights[2], [0, 256]);
+    const maxPlayers = (): number => bedrockServer.executeCommand("list", CommandResultType.Data).data.maxPlayerCount;
+    const limit = maxPlayers();
+    bedrockServer.serverNetworkHandler.setMaxNumPlayers(limit + 3);
+    strictEqual(maxPlayers(), limit + 3);
+    bedrockServer.serverNetworkHandler.setMaxNumPlayers(limit);
+    strictEqual(maxPlayers(), limit);
+
+    // Numeric block ids and block entity types, which BlockType keeps as plain members.
+    const stone = Block.create("minecraft:stone")!.blockLegacy;
+    const chest = Block.create("minecraft:chest")!.blockLegacy;
+    deepStrictEqual([stone.getBlockItemId(), stone.getBlockEntityType()], [1, 0]);
+    deepStrictEqual([chest.getBlockItemId(), chest.getBlockEntityType()], [54, 2]);
 
     const commandsEnabled = level.hasCommandsEnabled();
     level.setCommandsEnabled(!commandsEnabled);

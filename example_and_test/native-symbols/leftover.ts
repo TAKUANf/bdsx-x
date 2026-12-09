@@ -37,6 +37,9 @@ function run(command: string): boolean {
 async function withPlayer(test: (player: SimulatedPlayer) => Promise<void> | void): Promise<void> {
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxleftover${areaCount++}`;
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
     ok(run(`tickingarea add circle ${X} ${FEET_Y} ${Z} 1 ${area}`), "ticking area was not created");
     let player: SimulatedPlayer | null = null;
     try {

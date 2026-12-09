@@ -45,11 +45,11 @@ ReadOnlyBinaryStream.prototype.read = procHacker.jsv(
 @nativeClass(null)
 class OnPacketRBP extends AbstractClass {
     // NetworkSystem::_sortAndPacketizeEvents (inlined) frame offsets
-    @nativeField(ReadOnlyBinaryStream, 0x180)
+    @nativeField(ReadOnlyBinaryStream, 0x148)
     stream: ReadOnlyBinaryStream;
-    @nativeField(CxxSharedPtr.make(Packet), 0x3f8)
+    @nativeField(CxxSharedPtr.make(Packet), 0x428)
     packet: CxxSharedPtr<Packet>;
-    @nativeField(int32_t, 0x480)
+    @nativeField(int32_t, 0x4b0)
     packetId: MinecraftPacketIds;
 }
 
@@ -193,14 +193,14 @@ bedrockServer.withLoading().then(() => {
     procHacker.patching(
         "hook-packet-raw",
         packetizeSymbol,
-        0x1151,
+        0x115a,
         asmcode.packetRawHook, // original code depended
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x48, 0x8D, 0x8D, 0xF8, 0x03, 0x00, 0x00,  // lea rcx, qword ptr ss:[rbp+3f8]
-            0x8B, 0x95, 0x80, 0x04, 0x00, 0x00,        // mov edx, dword ptr ss:[rbp+480]
+            0x48, 0x8D, 0x8D, 0x28, 0x04, 0x00, 0x00,  // lea rcx, qword ptr ss:[rbp+428]
+            0x8B, 0x95, 0xB0, 0x04, 0x00, 0x00,        // mov edx, dword ptr ss:[rbp+4b0]
             0xE8, null, null, null, null,              // call MinecraftPackets::createPacket
             0x90,                                      // nop
         ],
@@ -214,21 +214,21 @@ bedrockServer.withLoading().then(() => {
     procHacker.patching(
         "hook-packet-before-after",
         packetizeSymbol,
-        0x19ee,
+        0x19a2,
         asmcode.packetHandleHook, // original code depended
         Register.rax,
         true,
         // prettier-ignore
         [
-            0x48, 0x8B, 0x85, 0xF8, 0x03, 0x00, 0x00,  // mov rax, qword ptr [rbp+3f8]
+            0x48, 0x8B, 0x85, 0x28, 0x04, 0x00, 0x00,  // mov rax, qword ptr [rbp+428]
             0x48, 0x8B, 0x48, 0x20,                    // mov rcx, qword ptr [rax+20]
             0x48, 0x85, 0xC9,                          // test rcx, rcx
-            0x74, 0x1F,                                // je +0x1f
+            0x74, 0x23,                                // je +0x23
             0x48, 0x8B, 0x01,                          // mov rax, qword ptr [rcx]
             0x48, 0x8B, 0x40, 0x08,                    // mov rax, qword ptr [rax+8]
-            0x4C, 0x89, 0xF2,                          // mov rdx, r14
-            0x4C, 0x8B, 0x85, 0x18, 0x04, 0x00, 0x00,  // mov r8, qword ptr [rbp+418]
-            0x4C, 0x8D, 0x8D, 0xF8, 0x03, 0x00, 0x00,  // lea r9, [rbp+3f8]
+            0x48, 0x8B, 0x95, 0xC0, 0x04, 0x00, 0x00,  // mov rdx, qword ptr [rbp+4c0]
+            0x4C, 0x8B, 0x85, 0x40, 0x03, 0x00, 0x00,  // mov r8, qword ptr [rbp+340]
+            0x4C, 0x8D, 0x8D, 0x28, 0x04, 0x00, 0x00,  // lea r9, [rbp+428]
             0xFF, 0x15, null, null, null, null,        // call qword ptr [__guard_dispatch_icall_fptr]
             0x90,                                      // nop
         ],
@@ -238,14 +238,14 @@ bedrockServer.withLoading().then(() => {
     asmcode.onPacketSend = makefunc.np(onPacketSend, int32_t, null, int32_t, NetworkIdentifier, Packet);
     asmcode.sendOriginal = procHacker.hookingRaw("?send@NetworkSystem@@QEAAXAEBVNetworkIdentifier@@AEBVPacket@@W4SubClientId@@@Z", asmcode.packetSendHook);
 
-    asmcode.packetSendAllCancelPoint = proc[sendToClientsSymbol].add(0x1df); // add rbx, 0xb8
-    asmcode.packetSendAllSendOnlyPoint = proc[sendToClientsSymbol].add(0x1c9); // cached sendInternal
+    asmcode.packetSendAllCancelPoint = proc[sendToClientsSymbol].add(0x1ef); // add rbx, 0xb8
+    asmcode.packetSendAllSendOnlyPoint = proc[sendToClientsSymbol].add(0x1d9); // cached sendInternal
 
     // hook send all
     procHacker.patching(
         "hook-packet-send-all",
         sendToClientsSymbol,
-        0x1eb,
+        0x1fb,
         asmcode.packetSendAllHook, // original code depended
         Register.rax,
         true,

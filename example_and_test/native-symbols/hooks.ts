@@ -22,7 +22,7 @@ import { procHacker } from "bdsx/prochacker";
 import { section, waitTicks } from "./harness";
 
 const USE_ITEM_ON = "?useItemOn@GameMode@@UEAA?AVInteractionResult@@AEAVItemStack@@AEBVBlockPos@@EAEBVVec3@@W4HandSlot@@PEBVBlock@@_N@Z";
-const HEALTH_CHANGE = "?change@HealthAttributeDelegate@@UEAA?AV?$optional@M@std@@MMAEBVAttributeBuff@@@Z";
+const HEALTH_CHANGE = "HealthAttributeDelegate::change (HealthAttributeDelegate*, std::optional<float>*, float, float, AttributeBuff const&, arg6*)";
 const BLOCK_INTERACTED_WITH = "?onBlockInteractedWith@VanillaServerGameplayEventListener@@UEAA?AW4EventResult@@AEAVPlayer@@AEBVBlockPos@@@Z";
 const POTION_HIT = "?doOnHitEffect@ThrownPotionEffectSubcomponent@@UEAAXAEAVActor@@AEAVProjectileComponent@@@Z";
 const SEND_PACKET =
@@ -57,6 +57,9 @@ function run(command: string): boolean {
 async function withBox(test: () => Promise<void> | void): Promise<void> {
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxhooks${areaCount++}`;
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
     ok(run(`tickingarea add circle ${CX} 200 ${CZ} 1 ${area}`), "ticking area was not created");
     try {
         let placed = false;
@@ -113,10 +116,10 @@ section("hook targets and the gameplay listener", () => {
     strictEqual(proc.vftable[`${FREEZE_TABLE}\\${FREEZE_GET_NAME}`][0], 4 * 8);
 
     // Minecraft keeps its shared_ptr<GameModuleServer> at +0x40, and VanillaGameModuleServer keeps
-    // its VanillaServerGameplayEventListener at +0x28, one dispatcher table per 8 bytes.
+    // its VanillaServerGameplayEventListener at +0x50, one dispatcher table per 8 bytes.
     const module = (bedrockServer.minecraft as any as StaticPointer).getPointer(0x40);
     ok(module.getPointer(0).equalsptr(proc["??_7VanillaGameModuleServer@@6B@"]), "Minecraft+0x40 is not the VanillaGameModuleServer");
-    const listener = module.getPointer(0x28);
+    const listener = module.getPointer(0x50);
     LISTENER_TABLES.forEach((table, index) => {
         ok(listener.getPointer(index * 8).equalsptr(proc[table]), `the listener does not hold ${table} at +${index * 8}`);
     });
@@ -125,7 +128,7 @@ section("hook targets and the gameplay listener", () => {
     const gameModule = minecraft.vanillaGameModuleServer.p;
     ok(gameModule !== null, "Minecraft.vanillaGameModuleServer holds no module");
     ok(gameModule.equalsptr(module), "Minecraft.vanillaGameModuleServer is not the module at +0x40");
-    ok(gameModule.listener.equalsptr(listener), "VanillaGameModuleServer.listener is not the listener at +0x28");
+    ok(gameModule.listener.equalsptr(listener), "VanillaGameModuleServer.listener is not the listener at +0x50");
 
     // The DedicatedServer keeps a NonOwnerPointer<Minecraft> whose pointer is at +0x18, and Minecraft keeps the
     // DedicatedServer as its app at +0x148.

@@ -13,6 +13,7 @@ export namespace dllraw {
     export namespace ucrtbase {
         export const module = cgate.GetModuleHandleW("ucrtbase.dll");
         export const malloc = cgate.GetProcAddress(module, "malloc");
+        export const __stdio_common_vsprintf = cgate.GetProcAddress(module, "__stdio_common_vsprintf");
     }
     export namespace ntdll {
         export const module = cgate.GetModuleHandleW("ntdll.dll");

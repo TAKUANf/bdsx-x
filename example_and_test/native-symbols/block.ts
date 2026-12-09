@@ -47,7 +47,11 @@ function run(command: string): boolean {
 async function withFloor(test: (region: BlockSource) => void | Promise<void>): Promise<void> {
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxblock${areaCount++}`;
-    ok(run(`tickingarea add circle ${CX} ${Y} ${CZ} 1 ${area}`), "ticking area was not created");
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
+    const added = bedrockServer.executeCommand(`tickingarea add circle ${CX} ${Y} ${CZ} 1 ${area}`, CommandResultType.Data);
+    ok(added.isSuccess(), `ticking area was not created: ${JSON.stringify(added.data)}`);
     try {
         let placed = false;
         for (let attempt = 0; attempt < 20 && !placed; attempt++) {
@@ -324,7 +328,7 @@ section("chest pairing cancel", () =>
             ok(chest instanceof ChestBlockActor, `no chest block actor at ${xyz(pos)}`);
             return chest;
         };
-        const pairedPointer = (pos: BlockPos): StaticPointer | null => (chestAt(pos) as any as StaticPointer).getNullablePointer(0x308);
+        const pairedPointer = (pos: BlockPos): StaticPointer | null => (chestAt(pos) as any as StaticPointer).getNullablePointer(0x310);
         let canceled = 0;
         const onPair = (): CANCEL => {
             canceled++;

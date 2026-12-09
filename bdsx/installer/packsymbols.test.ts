@@ -114,6 +114,8 @@ async function test(): Promise<void> {
         const l2 = path.join(dir, "pdbcache.l2");
         fs.copyFileSync(exe, server);
         fs.writeFileSync(path.join(dir, "VCRUNTIME140_1.dll"), "");
+        // The installer takes a folder without bdsx_core.dll for one that has no core and would download it.
+        fs.writeFileSync(path.join(dir, "bdsx_core.dll"), "");
         fs.writeFileSync(info, JSON.stringify({ bdsVersion: "manual", bdsxCoreVersion: "manual", pdbcacheVersion: "manual" }));
         fs.writeFileSync(installed, "old cache");
         fs.writeFileSync(l2, "old derived addresses");

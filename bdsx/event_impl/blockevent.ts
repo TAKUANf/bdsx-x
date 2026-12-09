@@ -12,7 +12,6 @@ import { StaticPointer, VoidPointer } from "../core";
 import { decay } from "../decay";
 import { events } from "../event";
 import { makefunc } from "../makefunc";
-import { AbstractClass } from "../nativeclass";
 import { bool_t, float32_t, int32_t, uint8_t, void_t } from "../nativetype";
 import { procHacker } from "../prochacker";
 
@@ -322,7 +321,7 @@ events.chestOpen.setInstaller(() => {
 
 events.chestPair.setInstaller(() => {
     const ChestBlockActor$unpair = procHacker.js("?unpair@ChestBlockActor@@QEAAXAEAVBlockSource@@@Z", void_t, { this: ChestBlockActor }, BlockSource);
-    const PAIRED_CHEST = 0x308; // ChestBlockActor::mLargeChestPaired
+    const PAIRED_CHEST = 0x310; // ChestBlockActor::mLargeChestPaired (0x308 before BDS 1.26.70)
     function onChestPair(chest: ChestBlockActor, chest2: ChestBlockActor, region: BlockSource, lead: bool_t): void {
         const event = new ChestPairEvent(chest, chest2, lead);
         const canceled = events.chestPair.fire(event) === CANCEL;
@@ -416,22 +415,22 @@ events.projectileHitBlock.setInstaller(() => {
     // The three callers of the old Block::onProjectileHit: a projectile's hit handling, a lightning rod passing the
     // hit on to the rod above it, and the fireworks rocket.
     // prettier-ignore
-    patchBlockTypeCall("projectile-hit-block", "?onHit@ProjectileComponent@@QEAAXAEAVActor@@AEBVHitResult@@@Z", 0x3a5, [
+    patchBlockTypeCall("projectile-hit-block", "?onHit@ProjectileComponent@@QEAAXAEAVActor@@AEBVHitResult@@@Z", 0x395, [
         0x48, 0x8b, 0x01,                          // mov rax, [rcx]
         0x48, 0x8b, 0x40, 0x78,                    // mov rax, [rax+0x78]
-        0x4c, 0x8d, 0x85, 0xc0, 0x00, 0x00, 0x00,  // lea r8, [rbp+0xc0]
-        0x4c, 0x89, 0xea,                          // mov rdx, r13
+        0x4c, 0x8d, 0x85, 0xd0, 0x00, 0x00, 0x00,  // lea r8, [rbp+0xd0]
+        0x4c, 0x89, 0xe2,                          // mov rdx, r12
         0x49, 0x89, 0xf9,                          // mov r9, rdi
-        0xff, 0x15, 0xd1, 0xd3, 0xb2, 0x09,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0xc9, 0xd6, 0xd8, 0x09,        // call [__guard_dispatch_icall_fptr]
     ], 7, callback);
     // prettier-ignore
-    patchBlockTypeCall("projectile-hit-block", "?onProjectileHit@LightningRodBlock@@UEBAXAEAVBlockSource@@AEBVBlockPos@@AEBVActor@@@Z", 0x22c, [
+    patchBlockTypeCall("projectile-hit-block", "?onProjectileHit@LightningRodBlock@@UEBAXAEAVBlockSource@@AEBVBlockPos@@AEBVActor@@@Z", 0x206, [
         0x48, 0x8b, 0x01,                          // mov rax, [rcx]
         0x48, 0x8b, 0x40, 0x78,                    // mov rax, [rax+0x78]
-        0x4c, 0x8d, 0x85, 0xc8, 0x00, 0x00, 0x00,  // lea r8, [rbp+0xc8]
+        0x4c, 0x8d, 0x85, 0xd8, 0x00, 0x00, 0x00,  // lea r8, [rbp+0xd8]
         0x48, 0x89, 0xfa,                          // mov rdx, rdi
         0x4d, 0x89, 0xf1,                          // mov r9, r14
-        0xff, 0x15, 0x0a, 0x1b, 0x24, 0x08,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0xd8, 0xce, 0x49, 0x02,        // call [__guard_dispatch_icall_fptr]
     ], 7, callback);
     // prettier-ignore
     patchBlockTypeCall("projectile-hit-block", FIREWORKS_PROJECTILE_HIT, 0x137, [
@@ -440,7 +439,7 @@ events.projectileHitBlock.setInstaller(() => {
         0x4c, 0x8d, 0x45, 0x68,                    // lea r8, [rbp+0x68]
         0x48, 0x89, 0xda,                          // mov rdx, rbx
         0x49, 0x89, 0xf1,                          // mov r9, rsi
-        0xff, 0x15, 0x22, 0x0d, 0xa8, 0x02,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0x5a, 0x63, 0x12, 0x05,        // call [__guard_dispatch_icall_fptr]
     ], 7, callback);
 });
 const FIREWORKS_PROJECTILE_HIT =
@@ -470,9 +469,9 @@ events.lightningHitBlock.setInstaller(() => {
     // LightningBolt::normalTick calls it for the block that contains the bolt, and twice more in the copper
     // clearing that used to be a function of its own.
     const sites: [number, number[]][] = [
-        [0x1ea, [0x49, 0x89, 0xd8, 0xff, 0x15, 0xb0, 0xcd, 0x7e, 0x08]], // mov r8, rbx; call
-        [0x4a1, [0x49, 0x89, 0xf0, 0xff, 0x15, 0xf9, 0xca, 0x7e, 0x08]], // mov r8, rsi; call
-        [0x5f2, [0x4d, 0x89, 0xf8, 0xff, 0x15, 0xa8, 0xc9, 0x7e, 0x08]], // mov r8, r15; call
+        [0x1ee, [0x49, 0x89, 0xd8, 0xff, 0x15, 0xf4, 0xe9, 0x8a, 0x07]], // mov r8, rbx; call
+        [0x471, [0x49, 0x89, 0xf0, 0xff, 0x15, 0x71, 0xe7, 0x8a, 0x07]], // mov r8, rsi; call
+        [0x5c2, [0x4d, 0x89, 0xf8, 0xff, 0x15, 0x20, 0xe6, 0x8a, 0x07]], // mov r8, r15; call
     ];
     for (const [offset, tail] of sites) {
         // prettier-ignore
@@ -488,92 +487,28 @@ events.lightningHitBlock.setInstaller(() => {
 export class FallOnBlockEvent {
     constructor(public block: Block, public region: BlockSource, public blockPos: BlockPos, public entity: Actor, public height: number) {}
 }
-/** BlockEvents::BlockFallOnEvent as the game builds it on the stack before it looks for a handler. */
-class NativeBlockFallOnEvent extends AbstractClass {
-    blockPos: BlockPos;
-    region: BlockSource;
-    entity: Actor;
-    height: float32_t;
-}
-NativeBlockFallOnEvent.abstract({
-    blockPos: [BlockPos, 0x08],
-    region: [BlockSource.ref(), 0x18],
-    entity: [Actor.ref(), 0x20],
-    height: [float32_t, 0x28],
-});
 events.fallOnBlock.setInstaller(() => {
-    // In 1.26 Block::onFallOn is part of its two callers. Each builds the native event, asks the block type's
-    // event table for a handler (the call replaced here) and runs that handler, or BlockType::onFallOnBase when
-    // there is none. The event fires in place of the lookup, which then runs unchanged.
-    const sites: { key: string; offset: number; original: number[]; extraArguments: number[] }[] = [
-        {
-            // A mob or player landing: the block is the one it stands on.
-            key: "?checkFallDamage@Actor@@QEAAXM_N0@Z",
-            offset: 0x5de,
-            // prettier-ignore
-            original: [
-                0xb9, 0x38, 0x03, 0x00, 0x00,  // mov ecx, 0x338
-                0x48, 0x03, 0x4f, 0x68,        // add rcx, [rdi+0x68]
-                0x31, 0xd2,                    // xor edx, edx
-                0xe8, 0x72, 0xd6, 0xb6, 0x02,  // call lookup
-            ],
-            // prettier-ignore
-            extraArguments: [
-                0x4c, 0x8d, 0x45, 0x18,        // lea r8, [rbp+0x18] ; the native event
-                0x49, 0x89, 0xf9,              // mov r9, rdi        ; the block
-            ],
-        },
-        {
-            // Landing on a block that a piston is moving: the block is the one being moved.
-            key: "?onFallOn@MovingBlock@@QEBAXAEAUBlockFallOnEvent@BlockEvents@@@Z",
-            offset: 0xc3,
-            // prettier-ignore
-            original: [
-                0x48, 0x81, 0xc1, 0x38, 0x03, 0x00, 0x00,  // add rcx, 0x338
-                0x31, 0xd2,                                // xor edx, edx
-                0xe8, 0xaf, 0x87, 0x93, 0xfc,              // call lookup
-            ],
-            // prettier-ignore
-            extraArguments: [
-                0x4c, 0x8d, 0x45, 0xc8,        // lea r8, [rbp-0x38] ; the native event
-                0x4d, 0x89, 0xf1,              // mov r9, r14        ; the block
-            ],
-        },
-    ];
-    // Both calls go to the same function; its address comes from the first call's own displacement.
-    const first = sites[0];
-    const firstCall = first.original.slice(-4);
-    const displacement = (firstCall[0] | (firstCall[1] << 8) | (firstCall[2] << 16) | (firstCall[3] << 24)) + first.original.length;
-    const lookupAddress = proc[first.key].add(first.offset + displacement);
-    const lookup = makefunc.js(lookupAddress, VoidPointer, null, VoidPointer, int32_t);
-
-    function onFallOn(handlers: VoidPointer, eventType: int32_t, fallOn: NativeBlockFallOnEvent, block: Block): VoidPointer | null {
-        const region = fallOn.region;
-        const blockPos = fallOn.blockPos;
-        const event = new FallOnBlockEvent(block, region, blockPos, fallOn.entity, fallOn.height);
+    // Block::onFallOn(BlockSource&, BlockPos const&, Actor&, float) const. BDS 1.26.70 has it as a function of its
+    // own again: Actor::checkFallDamage calls it for the block a mob or player lands on, and MovingBlock::onFallOn
+    // for the block that a piston is moving.
+    function onFallOn(block: Block, region: BlockSource, blockPos: BlockPos, entity: Actor, height: float32_t): void {
+        const event = new FallOnBlockEvent(block, region, blockPos, entity, height);
         events.fallOnBlock.fire(event);
         decay(block);
         decay(region);
         decay(blockPos);
-        decay(fallOn);
-        return lookup(handlers, eventType);
+        return Block$onFallOn(block, region, blockPos, entity, height);
     }
-    // If the JS call fails, the lookup runs as before: rcx and rdx still hold its arguments.
-    const callback = makefunc.np(onFallOn, VoidPointer, { name: "onFallOn", onError: lookupAddress }, VoidPointer, int32_t, NativeBlockFallOnEvent, Block);
-    const call = 12; // mov rax, imm64; call rax
-    for (const site of sites) {
-        const size = site.original.length;
-        // The lookup's own arguments, then the two the event needs, then the callback.
-        const stub = asm()
-            .writeBuffer(site.original.slice(0, size - 5))
-            .writeBuffer(site.extraArguments)
-            .jmp64(callback, Register.rax)
-            .alloc("fallOnBlock");
-        // The new call ends where the old one ended, so the return address stays the same.
-        const code = new Uint8Array(size).fill(0x90);
-        code.set(asm().call64(stub, Register.rax).buffer(), size - call);
-        procHacker.write(site.key, site.offset, code, "fall-on-block", site.original);
-    }
+    const Block$onFallOn = procHacker.hooking(
+        "?onFallOn@Block@@QEBAXAEAVBlockSource@@AEBVBlockPos@@AEAVActor@@M@Z",
+        void_t,
+        null,
+        Block,
+        BlockSource,
+        BlockPos,
+        Actor,
+        float32_t,
+    )(onFallOn);
 });
 
 export class BlockAttackEvent {
@@ -609,14 +544,14 @@ events.attackBlock.setInstaller(() => {
         0x48, 0x8b, 0x01,                          // mov rax, [rcx]
         0x48, 0x8b, 0x80, 0x90, 0x02, 0x00, 0x00,  // mov rax, [rax+0x290]
         0x49, 0x89, 0xf0,                          // mov r8, rsi
-        0xff, 0x15, 0xd1, 0xd2, 0x56, 0x08,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0x99, 0x33, 0x42, 0x09,        // call [__guard_dispatch_icall_fptr]
     ], 10, callback);
     // prettier-ignore
     patchBlockTypeCall("attack-block", "?continueDestroyBlock@GameMode@@UEAA_NAEBVBlockPos@@EAEBVVec3@@AEA_N@Z", 0x4ab, [
         0x48, 0x8b, 0x01,                          // mov rax, [rcx]
         0x48, 0x8b, 0x80, 0x90, 0x02, 0x00, 0x00,  // mov rax, [rax+0x290]
         0x49, 0x89, 0xf8,                          // mov r8, rdi
-        0xff, 0x15, 0x12, 0xc4, 0x56, 0x08,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0xda, 0x24, 0x42, 0x09,        // call [__guard_dispatch_icall_fptr]
     ], 10, callback);
     // prettier-ignore
     patchBlockTypeCall("attack-block", "?onStartDestroyBlock@ServerPlayerBlockUseHandler@@YAXAEAVServerPlayer@@AEBVBlockPos@@H@Z", 0x122, [
@@ -624,7 +559,7 @@ events.attackBlock.setInstaller(() => {
         0x48, 0x8b, 0x80, 0x90, 0x02, 0x00, 0x00,  // mov rax, [rax+0x290]
         0x48, 0x89, 0xda,                          // mov rdx, rbx
         0x49, 0x89, 0xf0,                          // mov r8, rsi
-        0xff, 0x15, 0xf8, 0x86, 0x89, 0x0a,        // call [__guard_dispatch_icall_fptr]
+        0xff, 0x15, 0x80, 0xfa, 0x81, 0x0a,        // call [__guard_dispatch_icall_fptr]
     ], 10, callback);
 });
 

@@ -80,7 +80,7 @@ enum ArmSizeType {
     Wide = 1,
 }
 
-@nativeClass(0x210)
+@nativeClass(0x230) // 0x210 before BDS 1.26.70, which added a string at the end
 export class SerializedSkin extends NativeClass {
     /** @deprecated Use {@link id} instead */
     @nativeField(CxxString, { ghost: true, offset: 0x00 })
@@ -141,6 +141,9 @@ export class SerializedSkin extends NativeClass {
     overridesPlayerAppearance: bool_t;
     @nativeField(CxxString, 0x1f0)
     profileHash: CxxString;
+    /** A std::string that BDS 1.26.70 added; the constructor leaves it empty and its meaning is not known. */
+    @nativeField(CxxString, 0x210)
+    unknown210: CxxString;
 }
 
 SerializedSkin.prototype[NativeType.ctor] = procHacker.js("??0SerializedSkinImpl@@QEAA@XZ", void_t, { this: SerializedSkin });

@@ -1,11 +1,10 @@
-import { Objective, ObjectiveCriteria, PlayerScoreSetFunction, Scoreboard, ScoreboardIdentityRef } from "../bds/scoreboard";
+import { Objective, ObjectiveCriteria, PlayerScoreSetFunction, Scoreboard, ScoreboardId, ScoreboardIdentityRef } from "../bds/scoreboard";
 import { CANCEL } from "../common";
 import { StaticPointer, VoidPointer } from "../core";
 import { decay } from "../decay";
 import { events } from "../event";
 import { bedrockServer } from "../launcher";
-import { NativeClass, nativeClass, nativeField } from "../nativeclass";
-import { CxxString, bool_t, int32_t, uint8_t, void_t } from "../nativetype";
+import { CxxString, bool_t, int32_t, uint16_t, uint8_t, void_t } from "../nativetype";
 import { procHacker } from "../prochacker";
 
 export class QueryRegenerateEvent {
@@ -18,38 +17,55 @@ export class QueryRegenerateEvent {
     ) {}
 }
 
-@nativeClass()
-class AnnounceServerData extends NativeClass {
-    @nativeField(CxxString)
-    motd: CxxString;
-    @nativeField(CxxString)
-    levelname: CxxString;
-    @nativeField(int32_t, { relative: true, offset: 4 })
-    currentPlayers: int32_t;
-    @nativeField(int32_t)
-    maxPlayers: int32_t;
-    @nativeField(bool_t)
-    isJoinableThroughServerScreen: bool_t;
-}
-
-// CxxStringWrapper, CxxStringWrapper, VoidPointer, int32_t, int32_t, bool_t
-//  motd: CxxStringWrapper, levelname: CxxStringWrapper, gameType: VoidPointer, currentPlayers: number, maxPlayers: number, isJoinableThroughServerScreen: boolean
+// BDS 1.26.70 removed the RakNet transport and with it RakNetServerLocator::_announceServer. The server has one
+// locator left, the NetherNetServerLocator, and ServerNetworkHandler::updateServerAnnouncement calls its virtual
+// announceServer with the name of the server, the name of the level, the game type, the player count, the
+// player limit and whether the server screen can join it. The four arguments after those pass through unchanged.
 events.queryRegenerate.setInstaller(() => {
     const _onQueryRegenerate = procHacker.hooking(
-        "?_announceServer@RakNetServerLocator@@AEAAXAEBUAnnounceServerData@1@@Z",
+        "NetherNetServerLocator::announceServer",
         void_t,
         null,
         VoidPointer,
-        AnnounceServerData,
+        CxxString,
+        CxxString,
+        int32_t,
+        int32_t,
+        int32_t,
+        bool_t,
+        uint8_t,
+        uint8_t,
+        uint16_t,
+        VoidPointer,
     )(onQueryRegenerate);
-    function onQueryRegenerate(rakNetServerLocator: VoidPointer, data: AnnounceServerData): void {
-        const event = new QueryRegenerateEvent(data.motd, data.levelname, data.currentPlayers, data.maxPlayers, data.isJoinableThroughServerScreen);
+    function onQueryRegenerate(
+        locator: VoidPointer,
+        motd: CxxString,
+        levelname: CxxString,
+        gameType: int32_t,
+        currentPlayers: int32_t,
+        maxPlayers: int32_t,
+        isJoinableThroughServerScreen: bool_t,
+        arg7: uint8_t,
+        arg8: uint8_t,
+        arg9: uint16_t,
+        arg10: VoidPointer,
+    ): void {
+        const event = new QueryRegenerateEvent(motd, levelname, currentPlayers, maxPlayers, isJoinableThroughServerScreen);
         events.queryRegenerate.fire(event);
-        data.motd = event.motd;
-        data.levelname = event.levelname;
-        data.maxPlayers = event.maxPlayers;
-        data.currentPlayers = event.currentPlayers;
-        return _onQueryRegenerate(rakNetServerLocator, data);
+        return _onQueryRegenerate(
+            locator,
+            event.motd,
+            event.levelname,
+            gameType,
+            event.currentPlayers,
+            event.maxPlayers,
+            isJoinableThroughServerScreen,
+            arg7,
+            arg8,
+            arg9,
+            arg10,
+        );
     }
 });
 bedrockServer.afterOpen().then(() => bedrockServer.serverNetworkHandler.updateServerAnnouncement());
@@ -59,25 +75,47 @@ export class ScoreResetEvent {
 }
 
 events.scoreReset.setInstaller(() => {
-    // Every reset path (Scoreboard::resetPlayerScore for one or all objectives, the /scoreboard players reset
-    // command, objective removal) first calls onPlayerScoreRemoved and then this function to drop the score.
-    const _onScoreReset = procHacker.hooking(
-        "?removeFromObjective@ScoreboardIdentityRef@@QEAA_NAEAVScoreboard@@AEAVObjective@@@Z",
+    // BDS 1.26.70 inlines ScoreboardIdentityRef::removeFromObjective. Every reset path (Scoreboard::resetPlayerScore
+    // for one or all objectives, the /scoreboard players reset command, objective removal) calls
+    // onPlayerScoreRemoved, erases the score from Objective::mScores with this function, then counts the references
+    // of the identity down and drops the identity at zero. Nothing else calls this erase.
+    const _eraseScore = procHacker.hooking("std::unordered_map<ScoreboardId,int>::erase", void_t, null, StaticPointer, ScoreboardId)(onScoreErase);
+    // Scoreboard::resetPlayerScore answers true once it has called the erase. When the hook below keeps the score,
+    // the reset answers what the hook did instead, as it did while the removal was a function with a result.
+    const _resetPlayerScore = procHacker.hooking(
+        "?resetPlayerScore@Scoreboard@@QEAA_NAEBUScoreboardId@@AEAVObjective@@@Z",
         bool_t,
         null,
-        ScoreboardIdentityRef,
         Scoreboard,
+        ScoreboardId,
         Objective,
-    )(onScoreReset);
+    )(onResetPlayerScore);
+    let answer: boolean | null = null;
+    function onResetPlayerScore(scoreboard: Scoreboard, id: ScoreboardId, objective: Objective): boolean {
+        const outer = answer;
+        answer = null;
+        try {
+            const removed = _resetPlayerScore(scoreboard, id, objective);
+            return answer !== null ? answer : removed;
+        } finally {
+            answer = outer;
+        }
+    }
     let redirecting = false;
-    function onScoreReset(idRef: ScoreboardIdentityRef, scoreboard: Scoreboard, objective: Objective): boolean {
+    function onScoreErase(scores: StaticPointer, id: ScoreboardId): void {
         // The removal that belongs to a reset this hook sent to another objective.
-        if (redirecting) return _onScoreReset(idRef, scoreboard, objective);
+        if (redirecting) return _eraseScore(scores, id);
+        const scoreboard = bedrockServer.level.getScoreboard();
+        const idRef = scoreboard.getScoreboardIdentityRef(id);
+        if (idRef === null) return _eraseScore(scores, id);
+        const objective = scores.subAs(Objective, 0x18); // Objective::mScores
         const event = new ScoreResetEvent(idRef, objective);
         const canceled = events.scoreReset.fire(event) === CANCEL;
         const target = event.objective;
         const redirected = !canceled && !target.equalsptr(objective);
         if (canceled || redirected) {
+            // The score stays, so the reference that the caller takes away after this function is given back first.
+            idRef.objectiveReferences++;
             // onPlayerScoreRemoved already told the clients that this score is gone; send it again.
             scoreboard.sync(idRef.scoreboardId, objective);
         }
@@ -94,8 +132,11 @@ events.scoreReset.setInstaller(() => {
         }
         decay(idRef);
         decay(objective);
-        if (canceled || redirected) return removed;
-        return _onScoreReset(idRef, scoreboard, target);
+        if (canceled || redirected) {
+            answer = removed;
+            return;
+        }
+        return _eraseScore(scores, id);
     }
 });
 
@@ -132,18 +173,22 @@ let __ScoreModifyEvInstalled = false;
 const installScoreModifyEv = function (): void {
     if (__ScoreModifyEvInstalled) return;
     __ScoreModifyEvInstalled = true;
-    // Returns a ScoreboardOperationResult; callers apply the change only for 0 (success).
+    // BDS 1.26.70 inlines ScoreboardIdentityRef::modifyScoreInObjective. Its callers look the id up in the objective,
+    // call this function of the objective, and add a reference to the identity when the call made a new score.
+    // It returns a ScoreboardOperationResult; callers apply the change only for 0 (success).
     const _onScoreModify = procHacker.hooking(
-        "?modifyScoreInObjective@ScoreboardIdentityRef@@QEAA?AW4ScoreboardOperationResult@@AEAHAEAVObjective@@HW4PlayerScoreSetFunction@@@Z",
+        "Objective::modifyPlayerScore (Objective*, int&, ScoreboardId const&, int, PlayerScoreSetFunction)",
         uint8_t,
         null,
-        ScoreboardIdentityRef,
-        StaticPointer,
         Objective,
+        StaticPointer,
+        ScoreboardId,
         int32_t,
         uint8_t,
     )(onScoreModify);
-    function onScoreModify(identityRef: ScoreboardIdentityRef, result: StaticPointer, objective: Objective, score: int32_t, mode: PlayerScoreSetFunction): uint8_t {
+    function onScoreModify(objective: Objective, result: StaticPointer, id: ScoreboardId, score: int32_t, mode: PlayerScoreSetFunction): uint8_t {
+        const identityRef = bedrockServer.level.getScoreboard().getScoreboardIdentityRef(id);
+        if (identityRef === null) return _onScoreModify(objective, result, id, score, mode);
         let event: ScoreSetEvent;
         let canceled: boolean;
         switch (mode) {
@@ -160,14 +205,32 @@ const installScoreModifyEv = function (): void {
                 canceled = events.scoreRemove.fire(event) === CANCEL;
                 break;
         }
-        decay(identityRef);
-        decay(objective);
         if (canceled) {
+            decay(identityRef);
+            decay(objective);
             // Refuse the change the way the game refuses a read-only objective: score 0, ReadOnlyCriteria (2).
             result.setInt32(0);
             return 2;
         }
-        return _onScoreModify(event.identityRef, result, event.objective, event.score, mode);
+        const targetRef = event.identityRef;
+        const target = event.objective;
+        let res: uint8_t;
+        if (targetRef.equalsptr(identityRef) && target.equalsptr(objective)) {
+            res = _onScoreModify(objective, result, id, event.score, mode);
+        } else {
+            // The listener sent the change to another identity or objective. The caller counts a reference for the
+            // identity and objective it looked up itself, so both counts are set right here.
+            const hadScore = objective.getPlayerScore(id).valid;
+            const targetHadScore = target.getPlayerScore(targetRef.scoreboardId).valid;
+            res = _onScoreModify(target, result, targetRef.scoreboardId, event.score, mode);
+            if (res === 0) {
+                if (!targetHadScore) targetRef.objectiveReferences++;
+                if (!hadScore) identityRef.objectiveReferences = (identityRef.objectiveReferences - 1) >>> 0;
+            }
+        }
+        decay(identityRef);
+        decay(objective);
+        return res;
     }
 };
 events.scoreSet.setInstaller(installScoreModifyEv);

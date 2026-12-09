@@ -14,7 +14,7 @@ const EXCEPTION_NONCONTINUABLE_EXCEPTION:dword 0xC0000025
 
 export def GetCurrentThreadId:qword
 export def bedrockLogNp:qword
-export def vsnprintf:qword
+export def stdio_common_vsprintf:qword
 export def JsConstructObject:qword
 export def JsGetAndClearException:qword
 export def js_null:qword
@@ -283,6 +283,20 @@ export proc logHookAsyncCb
     jmp bedrockLogNp
 endp
 
+; int vsnprintf(char* buffer, size_t count, const char* format, va_list args)
+; BDS 1.26.70 has no copy of it left to call, so this is what <stdio.h> makes of it.
+proc vsnprintf
+    stack 38h
+    mov [rsp+28h], r9 ; args
+    mov qword ptr [rsp+20h], 0 ; locale
+    mov r9, r8 ; format
+    mov r8, rdx ; count
+    mov rdx, rcx ; buffer
+    mov ecx, 2 ; _CRT_INTERNAL_PRINTF_STANDARD_SNPRINTF_BEHAVIOR
+    call stdio_common_vsprintf
+    cdqe ; a negative result stays negative for the 64-bit test of the caller
+endp
+
 export proc logHook ; (int severity, /*dead*/ char* format, const char* msg)
     keep rbx
     stack 20h
@@ -410,7 +424,7 @@ export def consoleInputEmptyPoint:qword
 export proc ConsoleInputReader_getLine_hook
     stack 20h
     mov rcx, commandQueue
-    lea rdx, [rbp+1bb0h]
+    lea rdx, [rbp+1b70h]
     call MultiThreadQueueTryDequeue
     unwind
     test al, al
@@ -453,10 +467,11 @@ export def serverThreadStartedOriginal:qword
 export def onServerThreadStarted:qword
 export proc serverThreadStartedHook
     stack 28h
-    mov [rbp+0a8h], r14
-    mov rdx, r14
+    mov [rbp+98h], r15
+    mov rcx, rsi ; ServerInstanceEventCoordinator*
+    mov rdx, r15
     call serverThreadStartedOriginal
-    mov rcx, rdi
+    mov rcx, [rbp+0a0h] ; ServerInstance*
     call onServerThreadStarted
 endp
 
@@ -513,12 +528,12 @@ export def enabledPacket:byte[PACKET_ID_COUNT]
 export def lastSenderNetId:qword
 
 export proc packetRawHook
-    ; dword ptr[rbp+0x480] - packetId
-    ; qword ptr[rbp+0x490] - NetworkConnection*
-    mov rax, qword ptr[rbp+490h]
+    ; dword ptr[rbp+0x4b0] - packetId
+    ; qword ptr[rbp+0x4c0] - NetworkConnection*
+    mov rax, qword ptr[rbp+4c0h]
     mov lastSenderNetId, rax ; NetworkConnection
 
-    mov edx, dword ptr[rbp+480h]
+    mov edx, dword ptr[rbp+4b0h]
     lea rcx, enabledPacket
     mov cl, byte ptr[rcx+rdx]
     test cl, 0x01
@@ -528,7 +543,7 @@ export proc packetRawHook
     jmp onPacketRaw
  _skipEvent:
     ; rdx - packetId
-    lea rcx, [rbp+3f8h] ; packet
+    lea rcx, [rbp+428h] ; packet
     jmp createPacketRaw
 endp
 
@@ -537,45 +552,44 @@ export def onPacketAfter:qword
 export def __guard_dispatch_icall_fptr:qword
 
 export proc packetHandleHook
-    ; dword ptr[rbp+0x480] - packetId
-    ; qword ptr[rbp+0x3f8] - shared_ptr<Packet>
-    ; qword ptr[rbp+0x490] - NetworkConnection*
-    ; qword ptr[rbp+0x418] - NetEventCallback*
-    ; r14 - NetworkIdentifier*
+    ; dword ptr[rbp+0x4b0] - packetId
+    ; qword ptr[rbp+0x428] - shared_ptr<Packet>
+    ; qword ptr[rbp+0x4c0] - NetworkConnection*, which starts with its NetworkIdentifier
+    ; qword ptr[rbp+0x340] - NetEventCallback*
     stack 28h
 
     lea r10, enabledPacket
-    mov r8d, dword ptr[rbp+480h] ; packetId
+    mov r8d, dword ptr[rbp+4b0h] ; packetId
     movzx eax, byte ptr[r10+r8]
     test al, 0x02
     jz _runHandle
     mov rcx, rbp
-    mov rdx, qword ptr[rbp+490h] ; NetworkConnection
+    mov rdx, qword ptr[rbp+4c0h] ; NetworkConnection
     ; r8d = packetId
     call onPacketBefore
     test eax, eax
     jnz _done
 
 _runHandle:
-    mov rax, qword ptr[rbp+3f8h] ; Packet*
+    mov rax, qword ptr[rbp+428h] ; Packet*
     mov rcx, qword ptr[rax+20h]  ; Packet::mHandler
     test rcx, rcx
     jz _after
     mov rax, [rcx]
     mov rax, [rax+8]
-    mov rdx, r14                 ; NetworkIdentifier*
-    mov r8, qword ptr[rbp+418h]  ; NetEventCallback*
-    lea r9, [rbp+3f8h]           ; shared_ptr<Packet>&
+    mov rdx, qword ptr[rbp+4c0h] ; NetworkIdentifier*
+    mov r8, qword ptr[rbp+340h]  ; NetEventCallback*
+    lea r9, [rbp+428h]           ; shared_ptr<Packet>&
     call __guard_dispatch_icall_fptr
 
 _after:
     lea r10, enabledPacket
-    mov r8d, dword ptr[rbp+480h] ; packetId
+    mov r8d, dword ptr[rbp+4b0h] ; packetId
     movzx eax, byte ptr[r10+r8]
     test al, 0x04
     jz _done
-    mov rcx, qword ptr[rbp+3f8h] ; Packet*
-    mov rdx, qword ptr[rbp+490h] ; NetworkConnection*
+    mov rcx, qword ptr[rbp+428h] ; Packet*
+    mov rdx, qword ptr[rbp+4c0h] ; NetworkConnection*
     ; r8d = packetId
     unwind
     jmp onPacketAfter

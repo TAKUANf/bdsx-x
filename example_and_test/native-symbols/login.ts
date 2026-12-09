@@ -105,6 +105,11 @@ section("address of a NetherNet connection", () => {
         ni.setInt32(3, 0xa8); // NetworkIdentifier::Type::NetherNet
         return ni.as(NetworkIdentifier).getAddress();
     };
+    // BDS 1.26.70 has no RakNet transport: an identifier of any other type has no address.
+    const other = new AllocatedPointer(0xb0);
+    other.fill(0, 0xb0);
+    other.setInt32(4, 0xa8);
+    strictEqual(other.as(NetworkIdentifier).getAddress(), "UNASSIGNED_SYSTEM_ADDRESS");
     const zero = bin.make64(0, 0);
     // A 64-bit id is printed in decimal.
     strictEqual(make(1, bin.make64(0x55667788, 0x11223344), zero), "nethernet:1234605616436508552");

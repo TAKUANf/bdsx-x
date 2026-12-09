@@ -1,2413 +1,2361 @@
 {
-    "executableSha256": "3ced9e27c540849661fd7d56f4169a493e91a01096fb5b1e3cb9bb7da2277c16",
+    "executableSha256": "d3a63550e2a8c414941cfed0db71460ecf02b5abb62ce63d65eb9a44b6f684dd",
     "symbols": [
         {
-            "name": "??$_Allocate@$0BA@U_Default_allocate_traits@std@@$0A@@std@@YAPEAX_K@Z",
-            "rva": 176164256
-        },
-        {
             "name": "??$getline@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@YAAEAV?$basic_istream@DU?$char_traits@D@std@@@0@$$QEAV10@AEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@0@D@Z",
-            "rva": 1172944
+            "rva": 8856560
         },
         {
             "name": "??$parse@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 5233216
+            "rva": 10997568
         },
         {
             "name": "??$parseEnum@W4ActionType@ResourceUriCommand@@U?$DefaultIdConverter@W4ActionType@ResourceUriCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$parseEnum@W4ActorLocation@@U?$DefaultIdConverter@W4ActorLocation@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$parseEnum@W4Biomes@LocateCommandUtil@@U?$DefaultIdConverter@W4Biomes@LocateCommandUtil@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$parseEnum@W4DebuggerAction@ScriptDebugCommand@@U?$DefaultIdConverter@W4DebuggerAction@ScriptDebugCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$parseEnum@W4Mode@ExecuteCommand@@U?$DefaultIdConverter@W4Mode@ExecuteCommand@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$parseEnum@W4StructureActionType@@U?$DefaultIdConverter@W4StructureActionType@@@CommandRegistry@@@CommandRegistry@@AEBA_NPEAXAEBUParseToken@0@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@4@@Z",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "??$set@H@CommandOutput@@QEAAXPEBDH@Z",
-            "rva": 765584
+            "rva": 8390640
         },
         {
             "name": "??$set@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@CommandOutput@@QEAAXPEBDV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 752608
+            "rva": 8378496
         },
         {
             "name": "??$set@VBlockPos@@@CommandOutput@@QEAAXPEBDVBlockPos@@@Z",
-            "rva": 16026416
+            "rva": 31501376
         },
         {
             "name": "??$set@_N@CommandOutput@@QEAAXPEBD_N@Z",
-            "rva": 15977120
+            "rva": 11459952
         },
         {
             "name": "??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QEAA@XZ",
-            "rva": 2828816
+            "rva": 9740704
         },
         {
             "name": "??0ActorDamageByActorSource@@QEAA@AEBVActor@@W4ActorDamageCause@@@Z",
-            "rva": 3832416
+            "rva": 10414848
         },
         {
             "name": "??0ActorDamageByChildActorSource@@QEAA@AEBVActor@@0W4ActorDamageCause@@@Z",
-            "rva": 4062016
+            "rva": 10433088
         },
         {
             "name": "??0ActorDamageSource@@QEAA@W4ActorDamageCause@Legacy@SharedTypes@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 3712784
+            "rva": 10399904
         },
         {
             "name": "??0ActorDefinitionIdentifier@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 28172432
+            "rva": 43105920
         },
         {
             "name": "??0ActorDefinitionIdentifier@@QEAA@W4ActorType@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 28319376
+            "rva": 43250624
         },
         {
             "name": "??0CommandContext@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$unique_ptr@VCommandOrigin@@U?$default_delete@VCommandOrigin@@@std@@@2@H@Z",
-            "rva": 5172256
+            "rva": 25541840
         },
         {
             "name": "??0CommandOutput@@QEAA@W4CommandOutputType@@@Z",
-            "rva": 5151760
+            "rva": 10981760
         },
         {
             "name": "??0CompoundTag@@QEAA@XZ",
-            "rva": 40619808
+            "rva": 38768848
         },
         {
             "name": "??0DedicatedServer@@QEAA@XZ",
-            "rva": 493472
+            "rva": 8085536
         },
         {
             "name": "??0MobEffectInstance@@QEAA@IUEffectDuration@@@Z",
-            "rva": 26850624
+            "rva": 35573760
         },
         {
             "name": "??0NetworkItemStackDescriptor@@QEAA@AEBV0@@Z",
-            "rva": 18290720
+            "rva": 24164848
         },
         {
             "name": "??0NetworkItemStackDescriptor@@QEAA@AEBVItemStack@@@Z",
-            "rva": 57543600
+            "rva": 46566128
         },
         {
             "name": "??0Parser@CommandRegistry@@QEAA@AEBV1@H@Z",
-            "rva": 5286912
+            "rva": 11051488
         },
         {
             "name": "??0PlayerListEntry@@QEAA@AEBVPlayer@@@Z",
-            "rva": 18246544
+            "rva": 23897280
         },
         {
             "name": "??0PlayerListEntry@@QEAA@XZ",
-            "rva": 18248512
+            "rva": 23899360
         },
         {
             "name": "??0SerializedSkinImpl@@QEAA@XZ",
-            "rva": 18373216
+            "rva": 23986288
         },
         {
             "name": "??0Value@Json@@QEAA@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 176148048
+            "rva": 5472
         },
         {
             "name": "??0Value@Json@@QEAA@W4ValueType@1@@Z",
-            "rva": 176147472
+            "rva": 4096
         },
         {
             "name": "??0VirtualCommandOrigin@@QEAA@AEBVCommandOrigin@@AEAVActor@@AEBVCommandPositionFloat@@H@Z",
-            "rva": 5198432
+            "rva": 25568064
         },
         {
             "name": "??1?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QEAA@XZ",
-            "rva": 471840
+            "rva": 236640
         },
         {
             "name": "??1?$vector@VCommandOutputMessage@@V?$allocator@VCommandOutputMessage@@@std@@@std@@QEAA@XZ",
-            "rva": 5572816
+            "rva": 10982080
         },
         {
             "name": "??1Actor@@UEAA@XZ",
-            "rva": 3596176
+            "rva": 24452416
         },
         {
             "name": "??1CommandContext@@QEAA@XZ",
-            "rva": 631312
+            "rva": 8239856
         },
         {
             "name": "??1CommandSelectorBase@@QEAA@XZ",
-            "rva": 5627264
+            "rva": 11683248
         },
         {
             "name": "??1CompoundTag@@UEAA@XZ",
-            "rva": 40620112
+            "rva": 38769152
         },
         {
             "name": "??1ListTag@@UEAA@XZ",
-            "rva": 31046656
+            "rva": 28713856
         },
         {
             "name": "??1MobEffectInstance@@QEAA@XZ",
-            "rva": 4219728
+            "rva": 24742496
         },
         {
             "name": "??1Parser@CommandRegistry@@QEAA@XZ",
-            "rva": 5299520
+            "rva": 11053008
         },
         {
             "name": "??1PlayerListEntry@@QEAA@XZ",
-            "rva": 18248976
+            "rva": 23899824
         },
         {
             "name": "??1StringConstants@Common@@QEAA@XZ",
-            "rva": 16850480
+            "rva": 23412048
         },
         {
             "name": "??1Value@Json@@QEAA@XZ",
-            "rva": 176148800
+            "rva": 4320
         },
         {
             "name": "??4ItemStackBase@@IEAAAEAV0@AEBV0@@Z",
-            "rva": 24815856
+            "rva": 33610336
         },
         {
             "name": "??4MobEffectInstance@@QEAAAEAV0@$$QEAV0@@Z",
-            "rva": 3852176
+            "rva": 24699504
         },
         {
             "name": "??AValue@Json@@QEAAAEAV01@H@Z",
-            "rva": 176153456
+            "rva": 10176
         },
         {
             "name": "??AValue@Json@@QEAAAEAV01@PEBD@Z",
-            "rva": 176154032
+            "rva": 10240
         },
         {
             "name": "??_7Actor@@6B@",
-            "rva": 181818608
+            "rva": 193786864
         },
         {
             "name": "??_7ActorCommandOrigin@@6B@",
-            "rva": 182353424
+            "rva": 193816272
         },
         {
             "name": "??_7ActorDamageByActorSource@@6B@",
-            "rva": 181840672
+            "rva": 192790656
         },
         {
             "name": "??_7ActorDamageByBlockSource@@6B@",
-            "rva": 181819728
+            "rva": 192787968
         },
         {
             "name": "??_7ActorDamageByChildActorSource@@6B@",
-            "rva": 181838272
+            "rva": 192790480
         },
         {
             "name": "??_7ActorDamageSource@@6B@",
-            "rva": 181840848
+            "rva": 192790832
         },
         {
             "name": "??_7ArmorItemComponent@@6B@",
-            "rva": 183033120
+            "rva": 194004336
         },
         {
             "name": "??_7BatchedNetworkPeer@@6B@",
-            "rva": 182778832
+            "rva": 193450560
         },
         {
             "name": "??_7BinaryStream@@6B@",
-            "rva": 182416864
+            "rva": 193433664
         },
         {
             "name": "??_7BlockSource@@6B@",
-            "rva": 182998096
+            "rva": 193866528
         },
         {
             "name": "??_7ByteArrayTag@@6B@",
-            "rva": 183180624
+            "rva": 194062736
         },
         {
             "name": "??_7ByteTag@@6B@",
-            "rva": 181835216
+            "rva": 192789152
         },
         {
             "name": "??_7ChestBlockActor@@6BRandomizableBlockActorContainerBase@@@",
-            "rva": 183014176
+            "rva": 194465520
         },
         {
             "name": "??_7ChunkSource@@6B@",
-            "rva": 182478592
+            "rva": 193872848
         },
         {
             "name": "??_7CommandOutputSender@@6B@",
-            "rva": 182354304
+            "rva": 193300320
         },
         {
             "name": "??_7ComponentItem@@6B@",
-            "rva": 183033312
+            "rva": 194004464
         },
         {
             "name": "??_7CompoundTag@@6B@",
-            "rva": 183180720
+            "rva": 194062832
         },
         {
             "name": "??_7Container@@6B@",
-            "rva": 182536928
+            "rva": 193521472
         },
         {
             "name": "??_7CooldownItemComponent@@6B@",
-            "rva": 183057472
+            "rva": 194016848
         },
         {
             "name": "??_7DefaultDataLoadHelper@@6B@",
-            "rva": 182442336
+            "rva": 193439440
         },
         {
             "name": "??_7DiggerItemComponent@@6B@",
-            "rva": 183057664
+            "rva": 194017040
         },
         {
             "name": "??_7Dimension@@6B@",
-            "rva": 182820912
+            "rva": 193906512
         },
         {
             "name": "??_7DisplayNameItemComponent@@6B@",
-            "rva": 183057728
+            "rva": 194017104
         },
         {
             "name": "??_7DoubleTag@@6B@",
-            "rva": 183180816
+            "rva": 194062928
         },
         {
             "name": "??_7DurabilityItemComponent@@6B@",
-            "rva": 183057792
+            "rva": 194017168
         },
         {
             "name": "??_7EndTag@@6B@",
-            "rva": 183181616
+            "rva": 194063728
         },
         {
             "name": "??_7EntityPlacerItemComponent@@6B@",
-            "rva": 183057920
+            "rva": 194017296
         },
         {
             "name": "??_7FillingContainer@@6B@",
-            "rva": 183094224
+            "rva": 193972224
         },
         {
             "name": "??_7FloatTag@@6B@",
-            "rva": 181835312
+            "rva": 192789248
         },
         {
             "name": "??_7FoodItemComponent@@6B?$NetworkedItemComponent@VFoodItemComponent@@@@@",
-            "rva": 184253456
+            "rva": 195328400
         },
         {
             "name": "??_7FreezeOnHitSubcomponent@@6B@",
-            "rva": 183659408
+            "rva": 194743952
         },
         {
             "name": "??_7FuelItemComponent@@6B@",
-            "rva": 183063216
+            "rva": 194021920
         },
         {
             "name": "??_7GameMode@@6B@",
-            "rva": 183382096
+            "rva": 194232720
         },
         {
             "name": "??_7HealthAttributeDelegate@@6B@",
-            "rva": 183095472
+            "rva": 194211600
         },
         {
             "name": "??_7HelpCommand@@6B@",
-            "rva": 182556432
+            "rva": 193903376
         },
         {
             "name": "??_7IconItemComponent@@6B@",
-            "rva": 183058240
+            "rva": 194017616
         },
         {
             "name": "??_7Int64Tag@@6B@",
-            "rva": 183180912
+            "rva": 194063024
         },
         {
             "name": "??_7IntArrayTag@@6B@",
-            "rva": 183181008
+            "rva": 194063120
         },
         {
             "name": "??_7IntTag@@6B@",
-            "rva": 181835408
+            "rva": 192789344
         },
         {
             "name": "??_7InteractButtonItemComponent@@6B@",
-            "rva": 183058304
+            "rva": 194017680
         },
         {
             "name": "??_7Inventory@@6B@",
-            "rva": 182579168
+            "rva": 193542272
         },
         {
             "name": "??_7ItemActor@@6B@",
-            "rva": 183309728
+            "rva": 194714192
         },
         {
             "name": "??_7ItemComponent@@6B@",
-            "rva": 184629488
+            "rva": 195476256
         },
         {
             "name": "??_7ItemDescriptor@@6B@",
-            "rva": 181751136
+            "rva": 192729984
         },
         {
             "name": "??_7ItemStack@@6B@",
-            "rva": 181751072
+            "rva": 192729920
         },
         {
             "name": "??_7ItemStackBase@@6B@",
-            "rva": 182884704
+            "rva": 193957872
         },
         {
             "name": "??_7ListTag@@6B@",
-            "rva": 181841024
+            "rva": 193791456
         },
         {
             "name": "??_7LoginPacket@@6B@",
-            "rva": 182488656
+            "rva": 193780192
         },
         {
             "name": "??_7MinecraftCommands@@6B@",
-            "rva": 182553184
+            "rva": 193301952
         },
         {
             "name": "??_7Mob@@6B@",
-            "rva": 181801216
+            "rva": 192771168
         },
         {
             "name": "??_7NetherDimension@@6BIDimension@@@",
-            "rva": 184777616
+            "rva": 195936048
         },
         {
             "name": "??_7NetworkItemStackDescriptor@@6B@",
-            "rva": 182389952
+            "rva": 192774528
         },
         {
             "name": "??_7OverworldDimension@@6BIDimension@@@",
-            "rva": 184778256
+            "rva": 195936704
         },
         {
             "name": "??_7PlanterItemComponent@@6B@",
-            "rva": 183059872
+            "rva": 194019136
         },
         {
             "name": "??_7PlayerUIContainer@@6B@",
-            "rva": 181817168
+            "rva": 192786176
         },
         {
             "name": "??_7ProjectileItemComponent@@6B@",
-            "rva": 183059936
-        },
-        {
-            "name": "??_7RakNetConnector@@6BConnector@@@",
-            "rva": 182466640
-        },
-        {
-            "name": "??_7RakPeer@RakNet@@6BRakPeerInterface@1@@",
-            "rva": 183524816
+            "rva": 194019200
         },
         {
             "name": "??_7ReadOnlyBinaryStream@@6B@",
-            "rva": 181816048
+            "rva": 192785808
         },
         {
             "name": "??_7RecordItemComponent@@6B@",
-            "rva": 183060064
+            "rva": 195454224
         },
         {
             "name": "??_7RenderOffsetsItemComponent@@6B@",
-            "rva": 183060128
+            "rva": 195454288
         },
         {
             "name": "??_7RepairableItemComponent@@6B@",
-            "rva": 183060192
+            "rva": 194019328
         },
         {
             "name": "??_7ScriptCommandOrigin@@6B@",
-            "rva": 182457136
+            "rva": 193415344
         },
         {
             "name": "??_7ServerCommandOrigin@@6B@",
-            "rva": 182351088
+            "rva": 193814240
         },
         {
             "name": "??_7ServerInstance@@6BEnableNonOwnerReferences@Bedrock@@@",
-            "rva": 182427704
+            "rva": 193347464
         },
         {
             "name": "??_7ServerLevel@@6BILevel@@@",
-            "rva": 182428048
+            "rva": 193347808
         },
         {
             "name": "??_7ServerNetworkHandler@@6BEnableQueueForMainThread@Threading@Bedrock@@@",
-            "rva": 182467152
+            "rva": 193423984
         },
         {
             "name": "??_7ServerPlayer@@6B@",
-            "rva": 182431680
+            "rva": 193810064
         },
         {
             "name": "??_7ServerScoreboard@@6B@",
-            "rva": 181755520
+            "rva": 192730656
         },
         {
             "name": "??_7SetTitlePacket@@6B@",
-            "rva": 183185040
+            "rva": 194086288
         },
         {
             "name": "??_7ShooterItemComponent@@6B@",
-            "rva": 184629360
+            "rva": 195476128
         },
         {
             "name": "??_7ShortTag@@6B@",
-            "rva": 183181520
+            "rva": 194063632
         },
         {
             "name": "??_7SimpleContainer@@6B@",
-            "rva": 182537280
+            "rva": 193521824
         },
         {
             "name": "??_7SimulatedPlayer@@6B@",
-            "rva": 182433760
+            "rva": 193812160
         },
         {
             "name": "??_7StringTag@@6B@",
-            "rva": 181835504
+            "rva": 192789440
         },
         {
             "name": "??_7StructureManager@@6B@",
-            "rva": 183000896
+            "rva": 194301664
         },
         {
             "name": "??_7TheEndDimension@@6BIDimension@@@",
-            "rva": 184778608
+            "rva": 195937072
         },
         {
             "name": "??_7ThrowableItemComponent@@6B@",
-            "rva": 183061824
+            "rva": 194020608
         },
         {
             "name": "??_7ThrownPotionEffectSubcomponent@@6B@",
-            "rva": 183658208
+            "rva": 194742752
         },
         {
             "name": "??_7TickingArea@@6B@",
-            "rva": 183482688
+            "rva": 195570592
         },
         {
             "name": "??_7TickingAreaView@@6B@",
-            "rva": 183482944
+            "rva": 194611040
         },
         {
             "name": "??_7VanillaGameModuleServer@@6B@",
-            "rva": 182826080
+            "rva": 193912416
         },
         {
             "name": "??_7VanillaServerGameplayEventListener@@6B?$EventListenerDispatcher@VActorEventListener@@@@@",
-            "rva": 182827584
+            "rva": 193914224
         },
         {
             "name": "??_7VanillaServerGameplayEventListener@@6B?$EventListenerDispatcher@VBlockEventListener@@@@@",
-            "rva": 182828016
+            "rva": 193914656
         },
         {
             "name": "??_7VanillaServerGameplayEventListener@@6B?$EventListenerDispatcher@VLevelEventListener@@@@@",
-            "rva": 182829040
+            "rva": 193915680
         },
         {
             "name": "??_7VanillaServerGameplayEventListener@@6B?$EventListenerDispatcher@VPlayerEventListener@@@@@",
-            "rva": 182828256
+            "rva": 193914896
         },
         {
             "name": "??_7WearableItemComponent@@6B@",
-            "rva": 183062016
+            "rva": 194020800
         },
         {
             "name": "??_7WorldLimitChunkSource@@6B@",
-            "rva": 183528032
+            "rva": 194484816
         },
         {
             "name": "??_GHelpCommand@@UEAAPEAXI@Z",
-            "rva": 16505136
+            "rva": 31701296
         },
         {
             "name": "?BedrockLogOut@@YAXIPEBDZZ",
-            "rva": 2750320
+            "rva": 9677840
         },
         {
             "name": "?EMPTY_ITEM@ItemStack@@2V1@B",
-            "rva": 223570048
-        },
-        {
-            "name": "?GetAveragePing@RakPeer@RakNet@@UEAAHUAddressOrGUID@2@@Z",
-            "rva": 56922240
-        },
-        {
-            "name": "?GetGUIDFromIndex@RakPeer@RakNet@@UEAA?AURakNetGUID@2@I@Z",
-            "rva": 56915472
-        },
-        {
-            "name": "?GetLastPing@RakPeer@RakNet@@UEBAHUAddressOrGUID@2@@Z",
-            "rva": 56922656
-        },
-        {
-            "name": "?GetLowestPing@RakPeer@RakNet@@UEBAHUAddressOrGUID@2@@Z",
-            "rva": 56922976
-        },
-        {
-            "name": "?GetSystemAddressFromGuid@RakPeer@RakNet@@UEBA?AUSystemAddress@2@URakNetGUID@2@@Z",
-            "rva": 56925952
-        },
-        {
-            "name": "?ToString@SystemAddress@RakNet@@QEBAX_NPEADD@Z",
-            "rva": 56844608
-        },
-        {
-            "name": "?_announceServer@RakNetServerLocator@@AEAAXAEBUAnnounceServerData@1@@Z",
-            "rva": 11936240
+            "rva": 234697808
         },
         {
             "name": "?_attachedBlockWalker@PistonBlockActor@@AEAA_NAEAVBlockSource@@AEBVBlockPos@@EE@Z",
-            "rva": 77487264
+            "rva": 110458512
         },
         {
             "name": "?_buildStringConstants@Common@@YA?AUStringConstants@1@XZ",
-            "rva": 16845072
+            "rva": 23406640
         },
         {
             "name": "?_getArea@CommandAreaFactory@@AEBA?AV?$unique_ptr@VCommandArea@@U?$default_delete@VCommandArea@@@std@@@std@@AEBUBounds@@_N11@Z",
-            "rva": 5171104
+            "rva": 25540672
         },
         {
             "name": "?_getServerPlayer@ServerNetworkHandler@@EEAAPEAVServerPlayer@@AEBVNetworkIdentifier@@W4SubClientId@@@Z",
-            "rva": 12242128
+            "rva": 18938000
         },
         {
             "name": "?_hurt@Mob@@MEAA?AVActorHurtResult@@AEBVActorDamageSource@@MAEBUHurtParameters@@@Z",
-            "rva": 45391616
+            "rva": 42633392
         },
         {
             "name": "?_onPlayerLeft@ServerNetworkHandler@@AEAAXPEAVServerPlayer@@_N@Z",
-            "rva": 12075008
+            "rva": 18776240
         },
         {
             "name": "?_read@LoginPacket@@EEAA?AV?$Result@XVerror_code@std@@@Bedrock@@AEAVReadOnlyBinaryStream@@@Z",
-            "rva": 46881024
+            "rva": 53260560
         },
         {
             "name": "?_resolveReference@Value@Json@@AEAAAEAV12@PEBD@Z",
-            "rva": 176155984
+            "rva": 10256
         },
         {
             "name": "?_sendInternal@NetworkSystem@@AEAAXAEBVNetworkIdentifier@@AEBVPacket@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 12739456
+            "rva": 19727152
         },
         {
             "name": "?_setActorCustomName@EntityPlacerItemComponent@@CAXAEAVActor@@AEBVItemStack@@@Z",
-            "rva": 106925600
+            "rva": 112228704
         },
         {
             "name": "?_setItem@ItemStackBase@@AEAA_NH_N@Z",
-            "rva": 24842448
+            "rva": 33636080
         },
         {
             "name": "?_shootProjectile@ShooterComponent@@AEAAXAEAVActor@@AEBUActorDefinitionIdentifier@@H@Z",
-            "rva": 26488864
+            "rva": 117679920
         },
         {
             "name": "?_shriek@SculkShriekerBlockActorInternal@@YAXAEAVBlockSource@@VBlockPos@@AEAVPlayer@@@Z",
-            "rva": 77508976
+            "rva": 110478752
         },
         {
             "name": "?_sortAndPacketizeEvents@NetworkSystem@@AEAA_NAEAVNetworkConnection@@V?$time_point@Usteady_clock@chrono@std@@V?$duration@_JU?$ratio@$00$0DLJKMKAA@@std@@@23@@chrono@std@@@Z",
-            "rva": 12717872
+            "rva": 19706256
         },
         {
             "name": "?_spawnMovingBlocks@PistonBlockActor@@AEAAXAEAVBlockSource@@@Z",
-            "rva": 77481248
+            "rva": 110454688
         },
         {
             "name": "?_updateTrackedEntityDecoration@MapItemSavedData@@AEAA_NAEAVBlockSource@@V?$shared_ptr@VMapItemTrackedActor@@@std@@@Z",
-            "rva": 57611520
+            "rva": 56570672
         },
         {
             "name": "?_validateBase@ServerConnectionAuthValidator@@QEBA?AV?$variant@UPlayerAuthenticationInfo@@W4DisconnectFailReason@Connection@@@std@@AEBVBaseConnectionRequest@@@Z",
-            "rva": 11973648
+            "rva": 24039200
         },
         {
             "name": "?add@Actor@@UEAA_NAEAVItemStack@@@Z",
-            "rva": 3868832
+            "rva": 24715792
         },
         {
             "name": "?add@ListTag@@QEAAXV?$unique_ptr@VTag@@U?$default_delete@VTag@@@std@@@std@@@Z",
-            "rva": 40660800
+            "rva": 38809856
         },
         {
             "name": "?add@Player@@UEAA_NAEAVItemStack@@@Z",
-            "rva": 18126864
+            "rva": 24269168
         },
         {
             "name": "?addEffect@Actor@@QEAAXAEBVMobEffectInstance@@@Z",
-            "rva": 3847616
+            "rva": 24694944
         },
         {
             "name": "?addEnumValues@CommandRegistry@@QEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5430544
+            "rva": 11186240
         },
         {
             "name": "?addExperience@Player@@UEAAXH@Z",
-            "rva": 18214576
+            "rva": 24357808
         },
         {
             "name": "?addItem@Container@@UEAA_NAEAVItemStack@@@Z",
-            "rva": 15219616
+            "rva": 22757760
         },
         {
             "name": "?addItem@ContainerComponent@@QEAA_NAEAVItemStack@@HH@Z",
-            "rva": 45884992
+            "rva": 34619232
         },
         {
             "name": "?addItemToFirstEmptySlot@Container@@UEAA_NAEBVItemStack@@@Z",
-            "rva": 15222480
+            "rva": 22760784
         },
         {
             "name": "?addLevels@Player@@UEAAXH@Z",
-            "rva": 18215936
+            "rva": 24359184
         },
         {
             "name": "?addMessage@CommandOutput@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@W4CommandOutputMessageType@@@Z",
-            "rva": 5217024
+            "rva": 10983536
         },
         {
             "name": "?addObjective@Scoreboard@@QEAAPEAVObjective@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0AEBVObjectiveCriteria@@@Z",
-            "rva": 2256448
+            "rva": 38705072
         },
         {
             "name": "?addSoftEnum@CommandRegistry@@QEAAHAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5430960
+            "rva": 11186656
         },
         {
             "name": "?addSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5495808
+            "rva": 11259856
         },
         {
             "name": "?addTag@Actor@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 3641088
+            "rva": 24491856
         },
         {
             "name": "?allowIncomingConnections@ServerNetworkHandler@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@_N@Z",
-            "rva": 12023936
+            "rva": 18727264
         },
         {
             "name": "?applyEnchant@EnchantUtils@@YA_NAEAVItemStackBase@@AEBVEnchantmentInstance@@_N@Z",
-            "rva": 25582640
+            "rva": 34365456
         },
         {
             "name": "?applyTarget@TeleportCommand@@SAXAEAVActor@@VTeleportTarget@@H_N@Z",
-            "rva": 98608656
+            "rva": 60843840
         },
         {
             "name": "?attack@Player@@QEAA?AVActorHurtResult@@AEAVActor@@AEBW4ActorDamageCause@@AEBUAttackParameters@1@@Z",
-            "rva": 18164528
+            "rva": 24303936
         },
         {
             "name": "?buildNetworkTag@ComponentItem@@UEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@XZ",
-            "rva": 33061584
+            "rva": 37378592
         },
         {
             "name": "?buildNetworkTag@ItemComponent@@UEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@AEBUReflectionCtx@cereal@@@Z",
-            "rva": 2907648
+            "rva": 430688
         },
         {
             "name": "?canAdd@FillingContainer@@UEBA_NAEBVItemStack@@@Z",
-            "rva": 36614256
+            "rva": 36063808
         },
         {
             "name": "?canAttack@Actor@@QEBA_NAEBV1@@Z",
-            "rva": 3652384
+            "rva": 24502576
         },
         {
             "name": "?canSee@Actor@@QEBA_NAEBVVec3@@W4ShapeType@@@Z",
-            "rva": 3811232
-        },
-        {
-            "name": "?change@HealthAttributeDelegate@@UEAA?AV?$optional@M@std@@MMAEBVAttributeBuff@@@Z",
-            "rva": 36922656
+            "rva": 24660720
         },
         {
             "name": "?changeDimension@Actor@@UEAAXUDimensionType@@@Z",
-            "rva": 3843136
+            "rva": 24690448
         },
         {
             "name": "?changeDimension@ServerPlayer@@UEAAXUDimensionType@@@Z",
-            "rva": 9831056
+            "rva": 25436400
         },
         {
             "name": "?checkBlockDestroyPermissions@BlockSource@@QEAA_NAEAVActor@@AEBVBlockPos@@AEBVItemStackBase@@_N@Z",
-            "rva": 31109072
+            "rva": 28780448
         },
         {
             "name": "?checkFallDamage@Actor@@QEAAXM_N0@Z",
-            "rva": 3705440
+            "rva": 24554624
         },
         {
             "name": "?clearDisplayObjective@ServerScoreboard@@UEAAPEAVObjective@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2300752
+            "rva": 9252352
         },
         {
             "name": "?collectOptionalArguments@Command@@MEAA_NXZ",
-            "rva": 669008
+            "rva": 766384
         },
         {
             "name": "?computeTarget@TeleportCommand@@SA?AVTeleportTarget@@AEAVActor@@VVec3@@PEAV4@V?$AutomaticID@VDimension@@H@@AEBV?$optional@VRotationData@RotationCommandUtils@@@std@@H@Z",
-            "rva": 98609600
+            "rva": 60844784
         },
         {
             "name": "?consoleInputReaderThread@ConsoleInputReader@@SAIPEAX@Z",
-            "rva": 1048592
+            "rva": 8659328
         },
         {
             "name": "?constructItemEnchantsFromUserData@ItemStackBase@@QEBA?AVItemEnchants@@XZ",
-            "rva": 24697920
+            "rva": 33642064
         },
         {
             "name": "?consumeTotem@Actor@@UEAA_NXZ",
-            "rva": 3748752
+            "rva": 24596784
         },
         {
             "name": "?consumeTotem@Player@@UEAA_NXZ",
-            "rva": 18220368
+            "rva": 24363568
         },
         {
             "name": "?continueDestroyBlock@GameMode@@UEAA_NAEBVBlockPos@@EAEBVVec3@@AEA_N@Z",
-            "rva": 49163280
+            "rva": 45035808
         },
         {
             "name": "?create@SimulatedPlayer@@SAPEAV1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVVec3@@1AEBVVec2@@_NUDimensionType@@V?$not_null@V?$NonOwnerPointer@VServerNetworkHandler@@@Bedrock@@@gsl@@0V?$optional@UActorUniqueID@@@3@@Z",
-            "rva": 9858576
+            "rva": 25468848
         },
         {
             "name": "?create@SimulatedPlayer@@SAPEAV1@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVVec3@@UDimensionType@@V?$not_null@V?$NonOwnerPointer@VServerNetworkHandler@@@Bedrock@@@gsl@@0V?$optional@UActorUniqueID@@@3@@Z",
-            "rva": 9859680
+            "rva": 25469952
         },
         {
             "name": "?createAllGameRulesPacket@GameRules@@QEBA?AV?$unique_ptr@VGameRulesChangedPacket@@U?$default_delete@VGameRulesChangedPacket@@@std@@@std@@XZ",
-            "rva": 8589440
+            "rva": 14565296
         },
         {
             "name": "?createCommand@CommandRegistry@@AEBA?AV?$unique_ptr@VCommand@@U?$default_delete@VCommand@@@std@@@std@@AEBUParseToken@1@AEBVCommandOrigin@@HAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@AEAV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5278880
+            "rva": 11043952
         },
         {
             "name": "?createInstance@CommandItem@@QEBA?AV?$optional@VItemInstance@@@std@@HHAEAVCommandOutput@@_N@Z",
-            "rva": 5152080
+            "rva": 25522768
         },
         {
             "name": "?createItemStack@CommandUtils@@YA?AVItemStack@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@HH@Z",
-            "rva": 5549328
+            "rva": 11314144
         },
         {
             "name": "?createPacket@MinecraftPackets@@SA?AV?$shared_ptr@VPacket@@@std@@W4MinecraftPacketIds@@@Z",
-            "rva": 12684784
+            "rva": 19673584
         },
         {
             "name": "?createScoreboardId@ServerScoreboard@@UEAAAEBUScoreboardId@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2306512
+            "rva": 9256880
         },
         {
             "name": "?createScoreboardId@ServerScoreboard@@UEAAAEBUScoreboardId@@AEBVActor@@@Z",
-            "rva": 2306208
+            "rva": 9256576
         },
         {
             "name": "?createScoreboardId@ServerScoreboard@@UEAAAEBUScoreboardId@@AEBVPlayer@@@Z",
-            "rva": 2306016
+            "rva": 9256384
         },
         {
             "name": "?despawn@Actor@@UEAAXXZ",
-            "rva": 3803616
+            "rva": 24652496
         },
         {
             "name": "?destroyBlock@GameMode@@UEAA_NAEBVBlockPos@@E@Z",
-            "rva": 49162224
+            "rva": 45034752
         },
         {
             "name": "?destroyBlock@Level@@UEAA_NAEAVBlockSource@@AEBVBlockPos@@_NAEBVBlockChangeContext@@W4BlockDestroySound@@@Z",
-            "rva": 8155184
+            "rva": 14391456
         },
         {
             "name": "?die@Actor@@UEAAXAEBVActorDamageSource@@@Z",
-            "rva": 3833792
+            "rva": 24681088
         },
         {
             "name": "?die@Mob@@UEAAXAEBVActorDamageSource@@@Z",
-            "rva": 45399376
+            "rva": 42457632
         },
         {
             "name": "?directionFromRotation@Vec3@@SA?AV1@AEBVVec2@@@Z",
-            "rva": 2585984
+            "rva": 9571312
         },
         {
             "name": "?disconnect@ServerPlayer@@QEAAXXZ",
-            "rva": 9828208
+            "rva": 25433872
         },
         {
             "name": "?disconnectClientWithMessage@ServerNetworkHandler@@QEAAXAEBVNetworkIdentifier@@W4SubClientId@@W4DisconnectFailReason@Connection@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@7@@Z",
-            "rva": 12011904
+            "rva": 18710544
         },
         {
             "name": "?doInitialSpawn@ServerPlayer@@QEAAXXZ",
-            "rva": 9790512
+            "rva": 25394576
         },
         {
             "name": "?doOnHitEffect@ThrownPotionEffectSubcomponent@@UEAAXAEAVActor@@AEAVProjectileComponent@@@Z",
-            "rva": 26419696
+            "rva": 35226080
         },
         {
             "name": "?drop@Player@@UEAA_NAEBVItemStack@@_N@Z",
-            "rva": 18184048
+            "rva": 24322928
         },
         {
             "name": "?emitCriticalHitParticles@Player@@UEAAXAEBVActor@@H@Z",
-            "rva": 18212592
+            "rva": 24352688
         },
         {
             "name": "?emplace@CompoundTagVariant@@QEAAAEAVTag@@$$QEAV2@@Z",
-            "rva": 40625008
+            "rva": 38774048
         },
         {
             "name": "?equals@CompoundTag@@UEBA_NAEBVTag@@@Z",
-            "rva": 40636064
+            "rva": 38785104
         },
         {
             "name": "?equalsTypeData@NetworkIdentifier@@AEBA_NAEBV1@@Z",
-            "rva": 12680464
+            "rva": 19669360
         },
         {
             "name": "?execute@HelpCommand@@UEBAXAEBVCommandOrigin@@AEAVCommandOutput@@@Z",
-            "rva": 16193680
+            "rva": 31657136
         },
         {
             "name": "?executeCommand@MinecraftCommands@@QEBA?AUMCRESULT@@AEAVCommandContext@@_N@Z",
-            "rva": 15821088
+            "rva": 11336752
         },
         {
             "name": "?explode@Level@@UEAA_NAEAVBlockSource@@PEAVActor@@AEBVVec3@@M_N3M3@Z",
-            "rva": 8138000
+            "rva": 14375344
         },
         {
             "name": "?fetchEntity@Level@@UEBAPEAVActor@@UActorUniqueID@@_N@Z",
-            "rva": 8134368
+            "rva": 14370544
         },
         {
             "name": "?fetchNearbyActorsSorted@Actor@@QEAA?AV?$vector@UDistanceSortedActor@@V?$allocator@UDistanceSortedActor@@@std@@@std@@AEBVVec3@@W4ActorType@@@Z",
-            "rva": 3883632
+            "rva": 24730336
         },
         {
             "name": "?fillFromWorld@StructureTemplate@@QEAAXAEAVBlockSource@@AEBVBlockPos@@AEBVStructureSettings@@@Z",
-            "rva": 31461696
+            "rva": 49211760
         },
         {
             "name": "?filter@CommandSelectorBase@@AEBA_NAEBVCommandOrigin@@AEAVActor@@@Z",
-            "rva": 5543344
+            "rva": 11307952
         },
         {
             "name": "?fromTag@ItemStack@@SA?AV1@AEBVCompoundTag@@@Z",
-            "rva": 24830656
+            "rva": 33624656
         },
         {
             "name": "?generateMessage@CommandMessage@@QEBA?AUGenerateMessageResult@@AEBVCommandOrigin@@H@Z",
-            "rva": 5143104
+            "rva": 25516096
         },
         {
             "name": "?get@CompoundTag@@QEAAPEAVTag@@V?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z",
-            "rva": 40629504
+            "rva": 38778544
         },
         {
             "name": "?getAbilities@Player@@QEAAAEAVLayeredAbilities@@XZ",
-            "rva": 18113024
+            "rva": 24256912
         },
         {
             "name": "?getAbility@LayeredAbilities@@QEBAAEBVAbility@@W4AbilitiesIndex@@@Z",
-            "rva": 18029792
+            "rva": 23854032
         },
         {
             "name": "?getActivePlayerCount@Level@@UEBAHXZ",
-            "rva": 8147936
+            "rva": 14384448
         },
         {
             "name": "?getActiveUsers@Level@@UEBAAEBV?$vector@VWeakEntityRef@@V?$allocator@VWeakEntityRef@@@std@@@std@@XZ",
-            "rva": 8157312
+            "rva": 14392944
         },
         {
             "name": "?getActorFactory@Level@@UEAAAEAVActorFactory@@XZ",
-            "rva": 8165952
+            "rva": 14401584
         },
         {
             "name": "?getActorIdentifier@Actor@@QEBAAEBUActorDefinitionIdentifier@@XZ",
-            "rva": 3636384
+            "rva": 24489536
         },
         {
             "name": "?getAdventureSettings@Level@@UEAAAEAUAdventureSettings@@XZ",
-            "rva": 8161200
+            "rva": 14396848
         },
         {
             "name": "?getArmorContainer@ActorEquipment@@YAAEBVSimpleContainer@@AEBVEntityContext@@@Z",
-            "rva": 28065632
+            "rva": 43838480
         },
         {
             "name": "?getArmorValue@Mob@@UEBAHXZ",
-            "rva": 45438288
+            "rva": 42662160
         },
         {
             "name": "?getAvailableChunk@TickingAreaView@@UEAA?AV?$shared_ptr@VLevelChunk@@@std@@AEBVChunkPos@@@Z",
-            "rva": 53331984
+            "rva": 67568672
         },
         {
             "name": "?getBiome@LevelChunk@@QEBAAEBVBiome@@AEBVChunkBlockPos@@@Z",
-            "rva": 51590592
+            "rva": 19304576
         },
         {
             "name": "?getBlock@BlockSource@@UEBAAEBVBlock@@AEBVBlockPos@@@Z",
-            "rva": 31120528
+            "rva": 28791712
         },
         {
             "name": "?getBlockEntity@BlockSource@@QEAAPEAVBlockActor@@AEBVBlockPos@@@Z",
-            "rva": 31120912
+            "rva": 28792128
         },
         {
             "name": "?getBlockPalette@Level@@UEAAAEAVBlockPalette@@XZ",
-            "rva": 8149280
+            "rva": 14385776
         },
         {
             "name": "?getBlockSourceFromMainChunkSource@Dimension@@UEBAAEAVBlockSource@@XZ",
-            "rva": 22938816
+            "rva": 5138128
         },
         {
             "name": "?getBrightness@BlockSource@@UEBAMAEBVBlockPos@@@Z",
-            "rva": 31132416
+            "rva": 28803760
         },
         {
             "name": "?getByName@Attribute@@SAAEAV1@AEBVHashedString@@@Z",
-            "rva": 36887760
+            "rva": 44667520
         },
         {
             "name": "?getCarriedItem@Actor@@UEBAAEBVItemStack@@XZ",
-            "rva": 3747776
+            "rva": 24596080
         },
         {
             "name": "?getCarriedItem@Player@@UEBAAEBVItemStack@@XZ",
-            "rva": 18185888
+            "rva": 24324976
         },
         {
             "name": "?getChunk@BlockSource@@UEBAPEAVLevelChunk@@AEBVChunkPos@@@Z",
-            "rva": 31116704
+            "rva": 28788080
         },
         {
             "name": "?getChunkAt@BlockSource@@UEBAPEAVLevelChunk@@AEBVBlockPos@@@Z",
-            "rva": 31176560
+            "rva": 28849744
         },
         {
             "name": "?getChunkSource@BlockSource@@UEAAAEAVChunkSource@@XZ",
-            "rva": 31109056
+            "rva": 268976
         },
         {
             "name": "?getCommandPermissionLevel@Actor@@UEBA?AW4CommandPermissionLevel@@XZ",
-            "rva": 3683888
+            "rva": 24535376
         },
         {
             "name": "?getCommandPermissionLevel@Player@@UEBA?AW4CommandPermissionLevel@@XZ",
-            "rva": 18127232
+            "rva": 24269536
         },
         {
             "name": "?getCriteria@Scoreboard@@QEBAPEAVObjectiveCriteria@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2247232
+            "rva": 38691840
         },
         {
             "name": "?getCurrentTick@Level@@UEBAAEBUTick@@XZ",
-            "rva": 8166176
+            "rva": 14401808
         },
         {
             "name": "?getCustomLore@ItemStackBase@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
-            "rva": 24752160
+            "rva": 33549344
         },
         {
             "name": "?getDefaultSpawn@Level@@UEBAAEBVBlockPos@@XZ",
-            "rva": 8142832
+            "rva": 14379232
         },
         {
             "name": "?getDestroyProgress@Player@@QEBAMAEBVBlock@@@Z",
-            "rva": 18126912
+            "rva": 24269216
         },
         {
             "name": "?getDifficulty@Level@@UEBA?AW4Difficulty@@XZ",
-            "rva": 8163968
+            "rva": 14399584
         },
         {
             "name": "?getDimension@BlockSource@@UEAAAEAVDimension@@XZ",
-            "rva": 5207440
+            "rva": 609616
         },
         {
             "name": "?getDimension@Level@@UEBA?AV?$WeakRef@VDimension@@@@UDimensionType@@@Z",
-            "rva": 8102400
+            "rva": 14343872
         },
         {
             "name": "?getDimension@ServerCommandOrigin@@UEBAPEAVDimension@@XZ",
-            "rva": 5180192
+            "rva": 25550016
         },
         {
             "name": "?getDimensionId@BlockSource@@UEBA?AV?$AutomaticID@VDimension@@H@@XZ",
-            "rva": 31111152
+            "rva": 28782528
         },
         {
             "name": "?getDimensionId@Dimension@@UEBA?AUDimensionType@@XZ",
-            "rva": 22938768
+            "rva": 31812928
         },
         {
             "name": "?getDisplayObjective@Scoreboard@@QEBAPEBVDisplayObjective@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2261360
+            "rva": 38709744
         },
         {
             "name": "?getEffect@Actor@@QEBAPEBVMobEffectInstance@@AEBVMobEffect@@@Z",
-            "rva": 3855840
+            "rva": 24703088
         },
         {
             "name": "?getEnchantLevel@EnchantUtils@@YAHW4Type@Enchant@@AEBVItemStackBase@@@Z",
-            "rva": 25637280
+            "rva": 34398560
         },
         {
             "name": "?getEntities@Level@@UEBAAEBV?$vector@V?$OwnerPtr@VEntityContext@@@@V?$allocator@V?$OwnerPtr@VEntityContext@@@@@std@@@std@@XZ",
-            "rva": 8155168
+            "rva": 14391440
         },
         {
             "name": "?getEntity@HitResult@@QEBAPEAVActor@@XZ",
-            "rva": 52319056
+            "rva": 67625184
         },
         {
             "name": "?getEquippedTotem@Actor@@UEBAAEBVItemStack@@XZ",
-            "rva": 3748208
+            "rva": 24596464
         },
         {
             "name": "?getEquippedTotem@Player@@UEBAAEBVItemStack@@XZ",
-            "rva": 18219760
+            "rva": 24363312
         },
         {
             "name": "?getErrorParams@Parser@CommandRegistry@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
-            "rva": 5299200
+            "rva": 11052688
         },
         {
             "name": "?getFacingDir@PistonBlockActor@@QEBAAEBVBlockPos@@AEBVIConstBlockSource@@@Z",
-            "rva": 77469120
+            "rva": 110426416
         },
         {
             "name": "?getGameRules@Level@@UEAAAEAVGameRules@@XZ",
-            "rva": 8161296
+            "rva": 14396880
         },
         {
             "name": "?getHandContainer@ActorEquipment@@YAAEAVSimpleContainer@@AEAVEntityContext@@@Z",
-            "rva": 28065408
+            "rva": 43838256
         },
         {
             "name": "?getHash@NetworkIdentifier@@QEBA_KXZ",
-            "rva": 12680640
+            "rva": 19669536
         },
         {
             "name": "?getId@CompoundTag@@UEBA?AW4Type@Tag@@XZ",
-            "rva": 13689056
+            "rva": 21215936
         },
         {
             "name": "?getId@SetTitlePacket@@UEBA?AW4MinecraftPacketIds@@XZ",
-            "rva": 40852912
+            "rva": 39055072
         },
         {
             "name": "?getIdentifier@DurabilityItemComponent@@SAAEBVHashedString@@XZ",
-            "rva": 106906864
+            "rva": 112209344
         },
         {
             "name": "?getIdentifier@RepairableItemComponent@@SAAEBVHashedString@@XZ",
-            "rva": 129450448
+            "rva": 117178208
         },
         {
             "name": "?getIdentifier@WearableItemComponent@@SAAEBVHashedString@@XZ",
-            "rva": 52981616
+            "rva": 61930608
         },
         {
             "name": "?getItem@SimpleContainer@@UEBAAEBVItemStack@@H@Z",
-            "rva": 15234912
+            "rva": 22773136
         },
         {
             "name": "?getItemCooldownLeft@Player@@QEBAHAEBVHashedString@@@Z",
-            "rva": 18227696
+            "rva": 24370544
         },
         {
             "name": "?getItemCount@Container@@UEBAHAEBVItemStack@@@Z",
-            "rva": 15227616
+            "rva": 22766000
         },
         {
             "name": "?getItemInstance@InventoryTransactionItemGroup@@QEBA?AVItemStack@@XZ",
-            "rva": 77396352
+            "rva": 45102336
         },
         {
             "name": "?getLastDeathDimension@Actor@@UEBA?AV?$optional@V?$AutomaticID@VDimension@@H@@@std@@XZ",
-            "rva": 2440720
+            "rva": 5574896
         },
         {
             "name": "?getLastDeathPos@Actor@@UEBA?AV?$optional@VBlockPos@@@std@@XZ",
-            "rva": 3887360
+            "rva": 24734336
         },
         {
             "name": "?getLevel@ServerCommandOrigin@@UEBAPEAVLevel@@XZ",
-            "rva": 5180176
+            "rva": 115168
         },
         {
             "name": "?getLevelData@Level@@UEAAAEAVLevelData@@XZ",
-            "rva": 8145712
+            "rva": 14382192
         },
         {
             "name": "?getMaxStackSize@ItemStackBase@@QEBAEXZ",
-            "rva": 24748224
+            "rva": 33545936
         },
         {
             "name": "?getMemberNames@Value@Json@@QEBA?AV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
-            "rva": 176154992
+            "rva": 13040
         },
         {
             "name": "?getName@FreezeOnHitSubcomponent@@UEAAPEBDXZ",
-            "rva": 62526832
+            "rva": 74041520
         },
         {
             "name": "?getName@ItemStackBase@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 24852080
+            "rva": 33644496
         },
         {
             "name": "?getName@LoginPacket@@UEBA?AV?$basic_string_view@DU?$char_traits@D@std@@@std@@XZ",
-            "rva": 46878496
+            "rva": 53258032
         },
         {
             "name": "?getName@ServerCommandOrigin@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 5179632
+            "rva": 25549472
         },
         {
             "name": "?getNameTag@Actor@@QEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 3778896
+            "rva": 24626816
         },
         {
             "name": "?getNewUniqueID@Level@@UEAA?AUActorUniqueID@@XZ",
-            "rva": 8164768
+            "rva": 14400384
         },
         {
             "name": "?getNextRuntimeID@Level@@UEAA?AVActorRuntimeID@@XZ",
-            "rva": 8164800
+            "rva": 14400416
         },
         {
             "name": "?getObjective@Scoreboard@@QEBAPEAVObjective@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2242976
+            "rva": 38685792
         },
         {
             "name": "?getOrCreate@StructureManager@@QEAAAEAVStructureTemplate@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 31382272
+            "rva": 49133744
         },
         {
             "name": "?getOrCreateDimension@Level@@UEAA?AV?$WeakRef@VDimension@@@@UDimensionType@@@Z",
-            "rva": 8102384
+            "rva": 14343856
         },
         {
             "name": "?getOrCreateUniqueID@Actor@@QEBAAEBUActorUniqueID@@XZ",
-            "rva": 3644000
+            "rva": 24494768
         },
         {
             "name": "?getOriginType@ServerCommandOrigin@@UEBA?AW4CommandOriginType@@XZ",
-            "rva": 5180400
+            "rva": 11688512
         },
         {
             "name": "?getOutputType@MinecraftCommands@@SA?AW4CommandOutputType@@AEBVCommandOrigin@@@Z",
-            "rva": 15874512
+            "rva": 11396560
         },
         {
             "name": "?getOwner@Actor@@QEBAPEAVMob@@XZ",
-            "rva": 3657216
-        },
-        {
-            "name": "?getPeer@RakNetConnector@@UEAAPEAVRakPeerInterface@RakNet@@XZ",
-            "rva": 11923904
+            "rva": 24507088
         },
         {
             "name": "?getPlayerByXuid@Level@@UEBAPEAVPlayer@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 8148336
-        },
-        {
-            "name": "?getPort@RakNetConnector@@UEBAGXZ",
-            "rva": 11923440
+            "rva": 14384848
         },
         {
             "name": "?getPosition@CommandPosition@@QEBA?AVVec3@@HAEBVCommandOrigin@@AEBV2@@Z",
-            "rva": 5150176
+            "rva": 25521184
         },
         {
             "name": "?getRenderBlock@BlockLegacy@@UEBAAEBVBlock@@XZ",
-            "rva": 24500320
+            "rva": 14409312
         },
         {
             "name": "?getRequestId@ServerCommandOrigin@@UEBAAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 2458528
+            "rva": 249696
         },
         {
             "name": "?getRuntimeEntity@Level@@UEBAPEAVActor@@VActorRuntimeID@@_N@Z",
-            "rva": 8135680
+            "rva": 14371856
         },
         {
             "name": "?getRuntimePlayer@Level@@UEBAPEAVPlayer@@VActorRuntimeID@@@Z",
-            "rva": 8148944
+            "rva": 14385456
         },
         {
             "name": "?getScoreboard@Level@@UEAAAEAVScoreboard@@XZ",
-            "rva": 8161712
+            "rva": 14397328
         },
         {
             "name": "?getScoreboardId@Scoreboard@@QEBAAEBUScoreboardId@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 2269008
+            "rva": 38718448
         },
         {
             "name": "?getScoreboardId@Scoreboard@@QEBAAEBUScoreboardId@@AEBVActor@@@Z",
-            "rva": 2268128
+            "rva": 38717568
         },
         {
             "name": "?getSeed@Level@@UEAAIXZ",
-            "rva": 8142304
+            "rva": 14378704
         },
         {
             "name": "?getSerializedName@Item@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 24702880
+            "rva": 33499296
         },
         {
             "name": "?getServerNetworkHandler@Minecraft@@QEAA?AV?$NonOwnerPointer@VServerNetworkHandler@@@Bedrock@@XZ",
-            "rva": 3502080
+            "rva": 10342736
         },
         {
             "name": "?getSlotWithItem@FillingContainer@@QEBAHAEBVItemStack@@_N1@Z",
-            "rva": 36609040
+            "rva": 36058512
         },
         {
             "name": "?getSlots@Container@@UEBA?BV?$vector@PEBVItemStack@@V?$allocator@PEBVItemStack@@@std@@@std@@XZ",
-            "rva": 15226480
+            "rva": 22764864
         },
         {
             "name": "?getSpawnPos@Dimension@@UEBA?AVBlockPos@@XZ",
-            "rva": 3669552
+            "rva": 18423632
         },
         {
             "name": "?getSpawner@Level@@UEBAAEAVSpawner@@XZ",
-            "rva": 8156000
+            "rva": 14391664
         },
         {
             "name": "?getSpeed@Mob@@UEBAMXZ",
-            "rva": 45431264
+            "rva": 42655648
         },
         {
             "name": "?getSpeed@Player@@UEBAMXZ",
-            "rva": 18071680
+            "rva": 24216080
         },
         {
             "name": "?getStructureManager@Level@@UEAA?AV?$not_null@V?$NonOwnerPointer@VStructureManager@@@Bedrock@@@gsl@@XZ",
-            "rva": 8078464
+            "rva": 14319648
         },
         {
             "name": "?getTagRegistry@Level@@UEAAAEAV?$TagRegistry@U?$IDType@ULevelTagIDType@@@@U?$IDType@ULevelTagSetIDType@@@@@@XZ",
-            "rva": 8169936
+            "rva": 609664
         },
         {
             "name": "?getTags@Actor@@QEBA?BV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@XZ",
-            "rva": 3642032
+            "rva": 24492800
         },
         {
             "name": "?getTime@Level@@UEBAHXZ",
-            "rva": 8142448
+            "rva": 14378848
         },
         {
             "name": "?getTimeOfDay@Dimension@@UEBAMHM@Z",
-            "rva": 22953264
+            "rva": 31787248
         },
         {
             "name": "?getTrackedIds@Scoreboard@@QEBA?AV?$vector@UScoreboardId@@V?$allocator@UScoreboardId@@@std@@@std@@XZ",
-            "rva": 2264800
+            "rva": 38713312
         },
         {
             "name": "?getUsers@Level@@UEBAAEBV?$vector@V?$OwnerPtr@VEntityContext@@@@V?$allocator@V?$OwnerPtr@VEntityContext@@@@@std@@@std@@XZ",
-            "rva": 8155152
+            "rva": 14391424
         },
         {
             "name": "?getVariant@Actor@@QEBAHXZ",
-            "rva": 3652192
+            "rva": 24502384
         },
         {
             "name": "?getVehicle@Actor@@QEBAPEAV1@XZ",
-            "rva": 3643728
+            "rva": 24494496
         },
         {
             "name": "?getView@TickingArea@@UEAAAEAVITickingAreaView@@XZ",
-            "rva": 53359488
+            "rva": 122585744
         },
         {
             "name": "?getViewVector@Actor@@QEBA?AVVec3@@M@Z",
-            "rva": 3665776
+            "rva": 24517376
         },
         {
             "name": "?getXuid@Player@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 18238288
+            "rva": 24381728
         },
         {
             "name": "?handleCommandOutputCallback@ScriptCommandOrigin@@UEBAXH$$QEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 11582768
+            "rva": 18424176
         },
         {
             "name": "?handleItemRepair@RepairableItemComponent@@QEBA?AURepairItemResult@@AEAVItemStack@@0_N@Z",
-            "rva": 129435712
+            "rva": 117163168
         },
         {
             "name": "?handleOutput@MinecraftCommands@@QEBAXAEBVCommandOrigin@@AEBVCommandOutput@@@Z",
-            "rva": 15874832
+            "rva": 11396880
         },
         {
             "name": "?hasCommandsEnabled@Level@@UEBA_NXZ",
-            "rva": 8164000
+            "rva": 14399616
         },
         {
             "name": "?hasEnchant@EnchantUtils@@YA_NW4Type@Enchant@@AEBVItemStackBase@@@Z",
-            "rva": 25630976
+            "rva": 34389936
         },
         {
             "name": "?hasFamily@Actor@@QEBA_NAEBVHashedString@@@Z",
-            "rva": 3640304
+            "rva": 24491072
         },
         {
             "name": "?hasRoomForItem@Container@@UEAA_NAEBVItemStack@@@Z",
-            "rva": 15219168
+            "rva": 22757312
         },
         {
             "name": "?hasTag@Actor@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 3640688
+            "rva": 24491456
         },
         {
             "name": "?hasType@Actor@@QEBA_NW4ActorType@@@Z",
-            "rva": 3639392
+            "rva": 24490160
         },
         {
             "name": "?hurt@Actor@@QEAA?AVActorHurtResult@@AEBVActorDamageSource@@MAEBUHurtParameters@@@Z",
-            "rva": 3712464
+            "rva": 24561632
         },
         {
             "name": "?hurtAndBreak@ItemStackBase@@QEAA_NHPEAVActor@@@Z",
-            "rva": 24684000
+            "rva": 33480000
         },
         {
             "name": "?hurtEffects@Mob@@UEAAXAEBVActorDamageSource@@MAEBUHurtEffectsSettings@@@Z",
-            "rva": 45394240
+            "rva": 42636048
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@H@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223031480
+            "rva": 234124402
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@M@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094336
+            "rva": 234437928
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@PEBUActorDefinitionIdentifier@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223194408
+            "rva": 234437696
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@PEBVMobEffect@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 224642772
+            "rva": 235126900
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@V?$CommandSelector@VActor@@@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094184
+            "rva": 234437688
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@V?$CommandSelector@VPlayer@@@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094248
+            "rva": 234438016
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@V?$WildcardCommandSelector@VActor@@@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223092612
+            "rva": 234437784
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223031474
+            "rva": 234124416
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandFilePath@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223092580
+            "rva": 234437736
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandIntegerRange@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 224810600
+            "rva": 235127708
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandItem@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094392
+            "rva": 234437952
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandMessage@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223031448
+            "rva": 234124176
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandPosition@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094272
+            "rva": 234437760
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandPositionFloat@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094360
+            "rva": 234437880
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandRawText@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094208
+            "rva": 234438096
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VCommandWildcardInt@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223092604
+            "rva": 234437808
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VRelativeFloat@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094384
+            "rva": 234437904
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@VValue@Json@@@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223094312
+            "rva": 234438040
         },
         {
             "name": "?id@?1???$type_id@VCommandRegistry@@_N@Bedrock@@YA?AV?$typeid_t@VCommandRegistry@@@1@XZ@4V21@A",
-            "rva": 223031488
+            "rva": 234124408
         },
         {
             "name": "?initializeFromNetwork@ComponentItem@@UEAAXAEBVCompoundTag@@@Z",
-            "rva": 33067520
+            "rva": 37385248
         },
         {
             "name": "?initializeFromNetwork@InteractButtonItemComponent@@UEAA_NAEBVCompoundTag@@AEBUReflectionCtx@cereal@@@Z",
-            "rva": 107024480
+            "rva": 112330640
         },
         {
             "name": "?interact@Player@@QEAA?AVInteractionResult@@AEAVActor@@AEBVVec3@@W4HandSlot@@@Z",
-            "rva": 18162384
+            "rva": 24301792
         },
         {
             "name": "?inventoryChanged@Player@@QEAAXAEAVContainer@@HAEBVItemStack@@1_N@Z",
-            "rva": 18218208
+            "rva": 24361472
         },
         {
             "name": "?isAlive@Actor@@UEBA_NXZ",
-            "rva": 3739920
+            "rva": 24588912
         },
         {
             "name": "?isAlive@Mob@@UEBA_NXZ",
-            "rva": 45420640
+            "rva": 42646400
         },
         {
             "name": "?isBlocking@Mob@@UEBA_NXZ",
-            "rva": 45436864
+            "rva": 42660816
         },
         {
             "name": "?isChunkKnown@ChunkSource@@UEAA_NAEBVChunkPos@@@Z",
-            "rva": 12505792
+            "rva": 29577904
         },
         {
             "name": "?isChunkSaved@ChunkSource@@UEAA_NAEBVChunkPos@@@Z",
-            "rva": 12505824
+            "rva": 29577936
         },
         {
             "name": "?isCropBlock@Block@@QEBA_NXZ",
-            "rva": 46162256
+            "rva": 52800560
         },
         {
             "name": "?isDamageable@Item@@UEBA_NXZ",
-            "rva": 24670576
+            "rva": 33466128
         },
         {
             "name": "?isDamaged@ItemStackBase@@QEBA_NXZ",
-            "rva": 24850288
+            "rva": 33643088
         },
         {
             "name": "?isEmpty@Container@@UEBA_NXZ",
-            "rva": 15234624
+            "rva": 22772848
         },
         {
             "name": "?isFood@Item@@UEBA_NXZ",
-            "rva": 24670544
+            "rva": 33466096
         },
         {
             "name": "?isImmobile@Actor@@UEBA_NXZ",
-            "rva": 3806880
+            "rva": 24656240
         },
         {
             "name": "?isInvisible@Actor@@UEBA_NXZ",
-            "rva": 3805952
+            "rva": 24654832
         },
         {
             "name": "?isInvulnerableTo@Actor@@UEBA_NAEBVActorDamageSource@@@Z",
-            "rva": 3722208
+            "rva": 24571168
         },
         {
             "name": "?isLoading@ServerPlayer@@UEBA_NXZ",
-            "rva": 9833808
+            "rva": 25439024
         },
         {
             "name": "?isMember@Value@Json@@QEBA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 176154944
+            "rva": 12864
         },
         {
             "name": "?isNull@ItemStackBase@@QEBA_NXZ",
-            "rva": 24843184
+            "rva": 33636816
         },
         {
             "name": "?isPlayerInitialized@ServerPlayer@@UEBA_NXZ",
-            "rva": 9833824
+            "rva": 25439040
         },
         {
             "name": "?isRemoved@TickingArea@@UEAA_NXZ",
-            "rva": 53359536
+            "rva": 122585776
         },
         {
             "name": "?isShutdownDone@ChunkSource@@UEAA_NXZ",
-            "rva": 12505760
+            "rva": 29577872
         },
         {
             "name": "?isSleeping@Player@@UEBA_NXZ",
-            "rva": 18076560
+            "rva": 24220624
         },
         {
             "name": "?isStackable@ItemStackBase@@QEBA_NXZ",
-            "rva": 24755952
+            "rva": 33552688
         },
         {
             "name": "?isType@Actor@@QEBA_NW4ActorType@@@Z",
-            "rva": 3639840
+            "rva": 24490608
         },
         {
             "name": "?isValidTarget@ServerPlayer@@UEBA_NPEAVActor@@@Z",
-            "rva": 9796448
+            "rva": 25400736
         },
         {
             "name": "?isWildcard@Command@@KA_NAEBVCommandSelectorBase@@@Z",
-            "rva": 5142304
+            "rva": 25515760
         },
         {
             "name": "?isWithinWorldLimit@WorldLimitChunkSource@@UEBA_NAEBVChunkPos@@@Z",
-            "rva": 57270448
+            "rva": 58521488
         },
         {
             "name": "?kill@Actor@@UEAAXXZ",
-            "rva": 3832080
+            "rva": 24680752
         },
         {
             "name": "?knockback@Mob@@UEAAXPEAVActor@@MMMAEBUKnockbackParameters@@@Z",
-            "rva": 45396736
+            "rva": 42638544
         },
         {
             "name": "?levelCleanupQueueEntityRemoval@Level@@UEAAXV?$OwnerPtr@VEntityContext@@@@@Z",
-            "rva": 8136112
+            "rva": 14372368
         },
         {
             "name": "?load@Actor@@UEAA_NAEBVCompoundTag@@AEAVDataLoadHelper@@@Z",
-            "rva": 3779232
+            "rva": 24627152
         },
         {
             "name": "?load@MobEffectInstance@@SA?AV1@AEBVCompoundTag@@@Z",
-            "rva": 26858864
+            "rva": 35582032
         },
         {
             "name": "?load@StructureTemplateData@@QEAA_NAEBVCompoundTag@@@Z",
-            "rva": 31459600
+            "rva": 49209760
         },
         {
             "name": "?mInstance@BlockTypeRegistry@@0V1@A",
-            "rva": 223552632
+            "rva": 234660656
         },
         {
             "name": "?mayPlace@BlockSource@@QEAA_NAEBVBlock@@AEBVBlockPos@@EPEAVActor@@_NVVec3@@@Z",
-            "rva": 31134512
-        },
-        {
-            "name": "?modifyScoreInObjective@ScoreboardIdentityRef@@QEAA?AW4ScoreboardOperationResult@@AEAHAEAVObjective@@HW4PlayerScoreSetFunction@@@Z",
-            "rva": 2246912
+            "rva": 28805872
         },
         {
             "name": "?newResults@CommandSelectorBase@@IEBA?AV?$shared_ptr@V?$vector@PEAVActor@@V?$allocator@PEAVActor@@@std@@@std@@@std@@AEBVCommandOrigin@@@Z",
-            "rva": 5539280
+            "rva": 11303888
         },
         {
             "name": "?normalTick@LightningBolt@@UEAAXXZ",
-            "rva": 46540080
+            "rva": 73821888
         },
         {
             "name": "?onBlockInteractedWith@VanillaServerGameplayEventListener@@UEAA?AW4EventResult@@AEAVPlayer@@AEBVBlockPos@@@Z",
-            "rva": 23304528
+            "rva": 32119776
         },
         {
             "name": "?onConnectionClosed@NetworkSystem@@EEAAXAEBVNetworkIdentifier@@W4DisconnectFailReason@Connection@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@2_NAEBVValue@Json@@@Z",
-            "rva": 12731344
-        },
-        {
-            "name": "?onFallOn@MovingBlock@@QEBAXAEAUBlockFallOnEvent@BlockEvents@@@Z",
-            "rva": 106683968
+            "rva": 19720112
         },
         {
             "name": "?onHit@ProjectileComponent@@QEAAXAEAVActor@@AEBVHitResult@@@Z",
-            "rva": 26352976
+            "rva": 35160128
         },
         {
             "name": "?onProjectileHit@LightningRodBlock@@UEBAXAEAVBlockSource@@AEBVBlockPos@@AEBVActor@@@Z",
-            "rva": 52483984
+            "rva": 161974720
         },
         {
             "name": "?onScoreChanged@ServerScoreboard@@UEAAXAEBUScoreboardId@@AEBVObjective@@@Z",
-            "rva": 2292528
+            "rva": 9244672
         },
         {
             "name": "?onStartDestroyBlock@ServerPlayerBlockUseHandler@@YAXAEAVServerPlayer@@AEBVBlockPos@@H@Z",
-            "rva": 12283056
+            "rva": 24076032
         },
         {
             "name": "?openBy@ChestBlockActor@@UEAAXAEAVPlayer@@@Z",
-            "rva": 31838016
+            "rva": 57078192
         },
         {
             "name": "?openInventory@ServerPlayer@@UEAAXXZ",
-            "rva": 9820336
+            "rva": 25423888
         },
         {
             "name": "?parseCommand@Parser@CommandRegistry@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 5298544
+            "rva": 11052032
         },
         {
             "name": "?placeInWorld@StructureTemplate@@QEBAXAEAVBlockSource@@AEBVBlockPalette@@AEBVBlockPos@@AEBVStructureSettings@@PEAVStructureTelemetryServerData@@_N@Z",
-            "rva": 31391856
+            "rva": 49143344
         },
         {
             "name": "?processEvent@?$EventCoordinator@VServerInstanceEventListener@@@@QEAAXAEBV?$function@$$A6A?AW4CoordinatorResult@@AEAVServerInstanceEventListener@@@Z@std@@@Z",
-            "rva": 18739792
+            "rva": 25052416
         },
         {
             "name": "?put@CompoundTag@@QEAAPEAVTag@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$unique_ptr@VTag@@U?$default_delete@VTag@@@std@@@4@@Z",
-            "rva": 40624448
+            "rva": 38773488
         },
         {
             "name": "?read@ReadOnlyBinaryStream@@EEAA?AV?$Result@XVerror_code@std@@@Bedrock@@PEAX_K@Z",
-            "rva": 8955552
+            "rva": 19122992
         },
         {
             "name": "?readAdditionalSaveData@Actor@@MEAAXAEBVCompoundTag@@AEAVDataLoadHelper@@@Z",
-            "rva": 3644736
+            "rva": 24495504
         },
         {
             "name": "?registerAlias@CommandRegistry@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z",
-            "rva": 5450912
+            "rva": 11206768
         },
         {
             "name": "?registerCommand@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEBDW4CommandPermissionLevel@@UCommandFlag@@3@Z",
-            "rva": 5438608
+            "rva": 11194448
         },
         {
             "name": "?registerOverloadInternal@CommandRegistry@@AEAAXAEAUSignature@1@AEAUOverload@1@@Z",
-            "rva": 5455792
+            "rva": 11211424
         },
         {
             "name": "?remove@Actor@@UEAAXXZ",
-            "rva": 3666464
+            "rva": 24518064
         },
         {
             "name": "?remove@CompoundTag@@QEAA_NV?$basic_string_view@DU?$char_traits@D@std@@@std@@@Z",
-            "rva": 40637296
+            "rva": 38786336
         },
         {
             "name": "?remove@ItemStackBase@@QEAAXH@Z",
-            "rva": 24829008
+            "rva": 33623328
         },
         {
             "name": "?removeAllEffects@Actor@@QEAAXXZ",
-            "rva": 3854176
+            "rva": 24701504
         },
         {
             "name": "?removeAllItems@Container@@UEAAXXZ",
-            "rva": 15223040
+            "rva": 22761344
         },
         {
             "name": "?removeEffect@Actor@@QEAAXH@Z",
-            "rva": 3853120
-        },
-        {
-            "name": "?removeFromObjective@ScoreboardIdentityRef@@QEAA_NAEAVScoreboard@@AEAVObjective@@@Z",
-            "rva": 2265024
+            "rva": 24700448
         },
         {
             "name": "?removeItem@Container@@UEAAXHH@Z",
-            "rva": 15222624
+            "rva": 22760928
         },
         {
             "name": "?removeObjective@Scoreboard@@QEAA_NPEAVObjective@@@Z",
-            "rva": 2259264
+            "rva": 38707840
         },
         {
             "name": "?removeResource@FillingContainer@@QEAAHAEBVItemStack@@_N1H@Z",
-            "rva": 36610960
+            "rva": 36060432
         },
         {
             "name": "?removeSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5497424
+            "rva": 11261472
         },
         {
             "name": "?removeTag@Actor@@QEAA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z",
-            "rva": 3641552
+            "rva": 24492320
         },
         {
             "name": "?resetPlayerLevel@Player@@QEAAXXZ",
-            "rva": 18067104
+            "rva": 24211120
         },
         {
             "name": "?resetPlayerScore@Scoreboard@@QEAA_NAEBUScoreboardId@@AEAVObjective@@@Z",
-            "rva": 2263168
+            "rva": 38711616
         },
         {
             "name": "?respawn@Player@@UEAAXXZ",
-            "rva": 18180016
+            "rva": 24318896
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@H@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094280
+            "rva": 234438048
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@M@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094320
+            "rva": 234437912
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@PEBUActorDefinitionIdentifier@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 224625400
+            "rva": 235045328
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@PEBVMobEffect@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 224642344
+            "rva": 235126648
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@V?$CommandSelector@VActor@@@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094168
+            "rva": 234437672
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@V?$CommandSelector@VPlayer@@@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094232
+            "rva": 234438000
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@V?$WildcardCommandSelector@VActor@@@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223091544
+            "rva": 234437768
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094216
+            "rva": 234438064
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandFilePath@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223091576
+            "rva": 234437720
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandIntegerRange@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223091496
+            "rva": 234437624
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandItem@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223194376
+            "rva": 234656184
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandMessage@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094152
+            "rva": 234437704
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandPosition@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094256
+            "rva": 234437744
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandPositionFloat@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094344
+            "rva": 234437864
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandRawText@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094192
+            "rva": 234438080
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VCommandWildcardInt@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223091480
+            "rva": 234437792
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VRelativeFloat@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094368
+            "rva": 234437888
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@VValue@Json@@@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223094296
+            "rva": 234438024
         },
         {
             "name": "?rule@?1??instance@?$ParseRuleFor@_N@CommandRegistry@@SAAEBUParamParseRule@2@XZ@4U32@A",
-            "rva": 223031456
+            "rva": 234124384
         },
         {
             "name": "?run@Command@@QEBAXAEBVCommandOrigin@@AEAVCommandOutput@@@Z",
-            "rva": 5130496
+            "rva": 25508304
         },
         {
             "name": "?runDedicatedServerLoop@DedicatedServer@@AEAA?AW4StartResult@1@AEAVFilePathManager@Core@@AEAVPropertiesSettings@@AEAVLevelSettings@@AEAVAllowListFile@@AEAV?$unique_ptr@VPermissionsFile@@U?$default_delete@VPermissionsFile@@@std@@@std@@@Z",
-            "rva": 555152
+            "rva": 8160064
         },
         {
             "name": "?save@Actor@@QEBA_NAEAVCompoundTag@@@Z",
-            "rva": 3750976
+            "rva": 24598512
         },
         {
             "name": "?save@ItemStackBase@@QEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@AEBVSaveContext@@@Z",
-            "rva": 24855856
+            "rva": 33647664
         },
         {
             "name": "?save@Level@@UEAAXXZ",
-            "rva": 8162576
+            "rva": 14398192
         },
         {
             "name": "?save@MobEffectInstance@@QEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@XZ",
-            "rva": 26855840
+            "rva": 35578976
         },
         {
             "name": "?save@StructureTemplate@@QEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@XZ",
-            "rva": 31461216
+            "rva": 49211280
         },
         {
             "name": "?save@StructureTemplateData@@QEBA?AV?$unique_ptr@VCompoundTag@@U?$default_delete@VCompoundTag@@@std@@@std@@W4StructureCompression@@@Z",
-            "rva": 31461232
+            "rva": 49211296
         },
         {
             "name": "?saveEnchantsToUserData@ItemStackBase@@QEAAXAEBVItemEnchants@@@Z",
-            "rva": 24849248
+            "rva": 33642416
         },
         {
             "name": "?selectSlot@PlayerInventory@@QEAA_NHW4ContainerID@@@Z",
-            "rva": 18141664
+            "rva": 23875888
         },
         {
             "name": "?send@CommandOutputSender@@UEAAXAEBVCommandOrigin@@AEBVCommandOutput@@@Z",
-            "rva": 5219616
+            "rva": 10985040
         },
         {
             "name": "?send@NetworkSystem@@QEAAXAEBVNetworkIdentifier@@AEBVPacket@@W4SubClientId@@@Z",
-            "rva": 12601200
+            "rva": 19595024
         },
         {
             "name": "?sendAllPlayerAbilities@Level@@UEAAXAEBVPlayer@@@Z",
-            "rva": 8168240
+            "rva": 14404112
         },
         {
             "name": "?sendArmor@ServerPlayer@@UEAAXV?$bitset@$04@std@@@Z",
-            "rva": 9799328
+            "rva": 25403344
         },
         {
             "name": "?sendEvent@ServerInstanceEventCoordinator@@QEAAXAEBV?$EventRef@U?$ServerInstanceGameplayEvent@X@@@@@Z",
-            "rva": 18764688
+            "rva": 25081200
         },
         {
             "name": "?sendInventory@Mob@@UEAAX_N@Z",
-            "rva": 45447360
+            "rva": 42671008
         },
         {
             "name": "?sendInventory@Player@@UEAAX_N@Z",
-            "rva": 483136
+            "rva": 4752
         },
         {
             "name": "?sendInventory@ServerPlayer@@UEAAX_N@Z",
-            "rva": 9816512
+            "rva": 25420064
         },
         {
             "name": "?sendNetworkPacket@ServerPlayer@@UEBAXAEAVPacket@@@Z",
-            "rva": 9818320
+            "rva": 25421872
         },
         {
             "name": "?sendPacket@BatchedNetworkPeer@@UEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@W4Reliability@NetworkPeer@@W4Compressibility@@@Z",
-            "rva": 20577440
+            "rva": 20032864
         },
         {
             "name": "?sendPacketForPosition@Dimension@@UEAAXAEBVBlockPos@@AEBVPacket@@PEBVPlayer@@@Z",
-            "rva": 22956624
-        },
-        {
-            "name": "?sendToAdmins@CommandOutputSender@@QEAAXAEBVCommandOrigin@@AEBVCommandOutput@@W4CommandPermissionLevel@@@Z",
-            "rva": 5221440
+            "rva": 31830688
         },
         {
             "name": "?sendToClients@LoopbackPacketSender@@UEAAXAEBV?$vector@UNetworkIdentifierWithSubId@@V?$allocator@UNetworkIdentifierWithSubId@@@std@@@std@@AEBVPacket@@@Z",
-            "rva": 12602320
+            "rva": 19596160
         },
         {
             "name": "?serialize@ServerCommandOrigin@@UEBA?AVCompoundTag@@XZ",
-            "rva": 5180416
+            "rva": 25550208
         },
         {
             "name": "?serializeAvailableCommands@CommandRegistry@@QEBA?AVAvailableCommandsPacket@@XZ",
-            "rva": 5515392
+            "rva": 11280080
         },
         {
             "name": "?setActivePhase@SculkSensorBlock@@SAXAEAVBlockSource@@AEBVBlockPos@@PEAVActor@@HH@Z",
-            "rva": 82262416
+            "rva": 161902240
         },
         {
             "name": "?setArmor@ServerPlayer@@UEAAXW4ArmorSlot@@AEBVItemStack@@@Z",
-            "rva": 9829040
+            "rva": 25434384
         },
         {
             "name": "?setBlock@BlockSource@@UEAA_NAEBVBlockPos@@AEBVBlock@@HPEBUActorBlockSyncMessage@@AEBVBlockChangeContext@@@Z",
-            "rva": 31121696
+            "rva": 28792928
         },
         {
             "name": "?setCarriedItem@Actor@@UEAAXAEBVItemStack@@@Z",
-            "rva": 3747824
+            "rva": 24596128
         },
         {
             "name": "?setCommandsEnabled@ServerLevel@@UEAAX_N@Z",
-            "rva": 9766928
+            "rva": 13920288
         },
         {
             "name": "?setCustomLore@ItemStackBase@@QEAAXAEBV?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@std@@@Z",
-            "rva": 24753536
+            "rva": 33550416
         },
         {
             "name": "?setCustomName@Container@@UEAAXAEBVRedactableString@Safety@Bedrock@@@Z",
-            "rva": 15229296
+            "rva": 22767680
         },
         {
             "name": "?setCustomName@ItemStackBase@@QEAAXAEBVRedactableString@Safety@Bedrock@@@Z",
-            "rva": 24749808
+            "rva": 33547088
         },
         {
             "name": "?setDamageValue@ItemStackBase@@QEAAXF@Z",
-            "rva": 24850624
+            "rva": 33643424
         },
         {
             "name": "?setDefaultSpawn@Level@@UEAAXAEBVBlockPos@@@Z",
-            "rva": 8142912
+            "rva": 14379312
         },
         {
             "name": "?setDifficulty@Level@@UEAAXW4Difficulty@@@Z",
-            "rva": 8140544
+            "rva": 14376944
         },
         {
             "name": "?setDisplayObjective@ServerScoreboard@@UEAAPEBVDisplayObjective@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVObjective@@W4ObjectiveSortOrder@@@Z",
-            "rva": 2295248
+            "rva": 9247200
         },
         {
             "name": "?setGameTestHelper@SimulatedPlayer@@QEAAXV?$NonOwnerPointer@VBaseGameTestHelper@gametest@@@Bedrock@@@Z",
-            "rva": 9880688
+            "rva": 25491216
         },
         {
             "name": "?setItem@SimpleContainer@@UEAAXHAEBVItemStack@@@Z",
-            "rva": 15234992
+            "rva": 22773216
         },
         {
             "name": "?setNull@ItemStackBase@@UEAAXV?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@@Z",
-            "rva": 24832608
+            "rva": 33626608
         },
         {
             "name": "?setOffhandSlot@Actor@@UEAAXAEBVItemStack@@@Z",
-            "rva": 3747840
+            "rva": 24596144
         },
         {
             "name": "?setOffhandSlot@Player@@UEAAXAEBVItemStack@@@Z",
-            "rva": 18213120
+            "rva": 24353568
         },
         {
             "name": "?setOffhandSlot@ServerPlayer@@UEAAXAEBVItemStack@@@Z",
-            "rva": 9830608
+            "rva": 25435952
         },
         {
             "name": "?setOnFire@OnFireSystem@@SAXAEAVActor@@H@Z",
-            "rva": 52131296
+            "rva": 116752624
         },
         {
             "name": "?setOwner@Actor@@UEAAXUActorUniqueID@@@Z",
-            "rva": 3657808
+            "rva": 24507680
         },
         {
             "name": "?setPlayerGameType@ServerPlayer@@UEAAXW4GameType@@@Z",
-            "rva": 9832064
+            "rva": 25437408
         },
         {
             "name": "?setPlayerPermissions@LayeredAbilities@@QEAAXW4PlayerPermissionLevel@@@Z",
-            "rva": 18034448
+            "rva": 23860032
         },
         {
             "name": "?setRespawnPosition@Player@@QEAAXAEBVBlockPos@@V?$AutomaticID@VDimension@@H@@@Z",
-            "rva": 18188928
+            "rva": 24328096
         },
         {
             "name": "?setSelectedSlot@Player@@QEAAAEBVItemStack@@H@Z",
-            "rva": 18189600
+            "rva": 24328768
         },
         {
             "name": "?setSleeping@Player@@UEAAX_N@Z",
-            "rva": 18076736
+            "rva": 24220800
         },
         {
             "name": "?setSneaking@Actor@@UEAAX_N@Z",
-            "rva": 3750000
+            "rva": 24597536
         },
         {
             "name": "?setSoftEnumValues@CommandRegistry@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$vector@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$allocator@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@@3@@Z",
-            "rva": 5496432
+            "rva": 11260480
         },
         {
             "name": "?setSpeed@Mob@@UEAAXM@Z",
-            "rva": 45431280
+            "rva": 42655664
         },
         {
             "name": "?setSpeed@Player@@UEAAXM@Z",
-            "rva": 18187632
+            "rva": 24326800
         },
         {
             "name": "?setSprinting@Mob@@UEAAX_N@Z",
-            "rva": 45432720
+            "rva": 42656784
         },
         {
             "name": "?setTarget@Actor@@UEAAXPEAV1@@Z",
-            "rva": 3653200
+            "rva": 24503392
         },
         {
             "name": "?setTime@Level@@UEAAXH@Z",
-            "rva": 8141936
+            "rva": 14378336
         },
         {
             "name": "?shoot@ProjectileComponent@@QEAAXAEAVActor@@0@Z",
-            "rva": 26366192
+            "rva": 35171920
         },
         {
             "name": "?shootProjectile@ProjectileItemComponent@@QEBAPEAVActor@@AEAVBlockSource@@AEBVVec3@@1MPEAVPlayer@@@Z",
-            "rva": 129394432
+            "rva": 117119936
         },
         {
             "name": "?shouldDropDeathLoot@Mob@@UEBA_NXZ",
-            "rva": 45406512
+            "rva": 42641648
         },
         {
             "name": "?simulateAttack@SimulatedPlayer@@QEAA_NPEAVActor@@@Z",
-            "rva": 9874368
+            "rva": 25484768
         },
         {
             "name": "?simulateDestroyBlock@SimulatedPlayer@@QEAA_NAEBVBlockPos@@W4ScriptFacing@ScriptModuleMinecraft@@@Z",
-            "rva": 9878320
+            "rva": 25488720
         },
         {
             "name": "?simulateJump@SimulatedPlayer@@QEAA_NXZ",
-            "rva": 9868640
+            "rva": 25479040
         },
         {
             "name": "?simulateLocalMove@SimulatedPlayer@@QEAAXAEBVVec3@@M@Z",
-            "rva": 9870592
+            "rva": 25480992
         },
         {
             "name": "?simulateLookAt@SimulatedPlayer@@QEAAXAEAVActor@@W4LookDuration@sim@@@Z",
-            "rva": 9879616
+            "rva": 25490144
         },
         {
             "name": "?simulateLookAt@SimulatedPlayer@@QEAAXAEBVBlockPos@@W4LookDuration@sim@@@Z",
-            "rva": 9879856
+            "rva": 25490384
         },
         {
             "name": "?simulateLookAt@SimulatedPlayer@@QEAAXAEBVVec3@@W4LookDuration@sim@@@Z",
-            "rva": 9878816
+            "rva": 25489344
         },
         {
             "name": "?simulateMoveToLocation@SimulatedPlayer@@QEAAXAEBVVec3@@M_N@Z",
-            "rva": 9871024
+            "rva": 25481424
         },
         {
             "name": "?simulateNavigateToLocations@SimulatedPlayer@@QEAAX$$QEAV?$vector@VVec3@@V?$allocator@VVec3@@@std@@@std@@M@Z",
-            "rva": 9872192
+            "rva": 25482592
         },
         {
             "name": "?simulateSetBodyRotation@SimulatedPlayer@@QEAAXM@Z",
-            "rva": 9873024
+            "rva": 25483424
         },
         {
             "name": "?simulateStopMoving@SimulatedPlayer@@QEAAXXZ",
-            "rva": 9867616
+            "rva": 25478016
         },
         {
             "name": "?simulateUseItemInSlot@SimulatedPlayer@@QEAA_NH@Z",
-            "rva": 9875488
+            "rva": 25485888
         },
         {
             "name": "?simulateUseItemInSlotOnBlock@SimulatedPlayer@@QEAA_NHAEBVBlockPos@@W4ScriptFacing@ScriptModuleMinecraft@@AEBVVec3@@@Z",
-            "rva": 9875920
+            "rva": 25486320
         },
         {
             "name": "?simulateUseItemOnBlock@SimulatedPlayer@@QEAA_NAEAVItemStack@@AEBVBlockPos@@W4ScriptFacing@ScriptModuleMinecraft@@AEBVVec3@@@Z",
-            "rva": 9874928
+            "rva": 25485328
         },
         {
             "name": "?size@Value@Json@@QEBAIXZ",
-            "rva": 176152288
+            "rva": 9088
         },
         {
             "name": "?spawnEntityAt@CommandUtils@@YAPEAVActor@@AEAVBlockSource@@AEBVVec3@@AEBUActorDefinitionIdentifier@@AEAUActorUniqueID@@PEAV2@@Z",
-            "rva": 5553776
+            "rva": 11319136
         },
         {
             "name": "?spawnItem@Spawner@@QEAAPEAVItemActor@@AEAVBlockSource@@AEBVItemStack@@PEAVActor@@AEBVVec3@@H@Z",
-            "rva": 61578672
+            "rva": 67467824
         },
         {
             "name": "?spawnMob@Spawner@@QEAAPEAVMob@@AEAVBlockSource@@AEBUActorDefinitionIdentifier@@PEAVActor@@AEBVVec3@@_N44@Z",
-            "rva": 61577856
+            "rva": 67466752
         },
         {
             "name": "?spawnParticleEffect@Level@@UEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBVVec3@@PEAVDimension@@@Z",
-            "rva": 8138816
+            "rva": 14376160
         },
         {
             "name": "?startDestroyBlock@GameMode@@UEAA_NAEBVBlockPos@@EAEA_N@Z",
-            "rva": 49160032
+            "rva": 45032560
         },
         {
             "name": "?startLeaveGame@Minecraft@@QEAAX_N@Z",
-            "rva": 3499520
+            "rva": 10340352
         },
         {
             "name": "?startRiding@Actor@@UEAA_NAEAV1@_N@Z",
-            "rva": 3696800
+            "rva": 24548320
         },
         {
             "name": "?startSleepInBed@Player@@UEAA?AW4BedSleepingResult@@AEBVBlockPos@@_NM@Z",
-            "rva": 18077200
+            "rva": 24221264
         },
         {
             "name": "?startSwimming@Actor@@UEAAXXZ",
-            "rva": 3701648
+            "rva": 24553136
         },
         {
             "name": "?startSwimming@Player@@UEAAXXZ",
-            "rva": 18222592
+            "rva": 24365440
         },
         {
             "name": "?stop@DedicatedServer@@UEAA_NXZ",
-            "rva": 499888
+            "rva": 8092064
         },
         {
             "name": "?stopRiding@Actor@@QEAAX_N000@Z",
-            "rva": 3700016
+            "rva": 24551504
         },
         {
             "name": "?storage@?1??_getCounter@?$typeid_t@VCommandRegistry@@@Bedrock@@CAAEAU?$atomic@G@std@@XZ@4U45@A",
-            "rva": 223031472
+            "rva": 234124400
         },
         {
             "name": "?success@CommandOutput@@QEAAXV?$basic_string_view@DU?$char_traits@D@std@@@std@@AEBV?$vector@VCommandOutputParameter@@V?$allocator@VCommandOutputParameter@@@std@@@3@@Z",
-            "rva": 5218960
+            "rva": 10983904
         },
         {
             "name": "?take@Player@@QEAA_NAEAVActor@@HH@Z",
-            "rva": 18150832
+            "rva": 24291056
         },
         {
             "name": "?teleportTo@Actor@@UEAAXAEBVVec3@@_NHH1@Z",
-            "rva": 3715600
+            "rva": 24564352
         },
         {
             "name": "?terminate@details@gsl@@YAXXZ",
-            "rva": 181139920
+            "rva": 191474016
         },
         {
             "name": "?tick@Level@@UEAAXXZ",
-            "rva": 8106960
+            "rva": 14348784
         },
         {
             "name": "?toDebugString@ItemStackBase@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 24834912
+            "rva": 33628912
         },
         {
             "name": "?toString@CompoundTag@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 40632384
+            "rva": 38781424
         },
         {
             "name": "?toString@ItemStackBase@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ",
-            "rva": 24833568
+            "rva": 33627568
         },
         {
             "name": "?toUtf8@StringConversions@Core@@SAHPEB_WHPEADH@Z",
-            "rva": 2840464
+            "rva": 22652656
         },
         {
             "name": "?transformOnFall@FarmBlock@@UEBAXAEAVBlockSource@@AEBVBlockPos@@PEAVActor@@M@Z",
-            "rva": 151490880
+            "rva": 160769856
         },
         {
             "name": "?tryDouseFire@CampfireBlock@@SA_NAEAVBlockSource@@AEBVBlockPos@@PEAVActor@@_N@Z",
-            "rva": 24577600
+            "rva": 114681712
         },
         {
             "name": "?tryGetBlockAtPos@StructureTemplate@@SAPEBVBlock@@AEBVBlockPos@@AEBVStructureTemplateData@@V?$NonOwnerPointer@VIUnknownBlockTypeRegistry@@@Bedrock@@@Z",
-            "rva": 31491264
+            "rva": 49241664
         },
         {
             "name": "?tryGetFromEntity@Player@@SAPEAV1@AEAVEntityContext@@_N@Z",
-            "rva": 18237904
+            "rva": 24381344
         },
         {
             "name": "?tryGetFromEntity@SimulatedPlayer@@SAPEAV1@AEAVEntityContext@@_N@Z",
-            "rva": 9859616
+            "rva": 25469888
         },
         {
             "name": "?tryGetStateFromLegacyData@BlockType@@QEBAPEBVBlock@@G@Z",
-            "rva": 24477328
+            "rva": 33198656
         },
         {
             "name": "?tryLightFire@CampfireBlock@@SA_NAEAVBlockSource@@AEBVBlockPos@@PEAVActor@@@Z",
-            "rva": 24576528
+            "rva": 114680640
         },
         {
             "name": "?unpair@ChestBlockActor@@QEAAXAEAVBlockSource@@@Z",
-            "rva": 31832944
+            "rva": 57073456
         },
         {
             "name": "?updateServerAnnouncement@ServerNetworkHandler@@QEAAXXZ",
-            "rva": 12077408
+            "rva": 18778688
         },
         {
             "name": "?updateWeather@Level@@UEAAXMHMH@Z",
-            "rva": 8161744
+            "rva": 14397360
         },
         {
             "name": "?use@Block@@QEBA_NAEAVPlayer@@AEBVBlockPos@@EW4HandSlot@@V?$optional@VVec3@@@std@@@Z",
-            "rva": 46150176
+            "rva": 52783136
         },
         {
             "name": "?use@ButtonBlock@@QEBAXAEAVBlockPlayerInteractEvent@BlockEvents@@@Z",
-            "rva": 24540864
+            "rva": 114650896
         },
         {
             "name": "?use@ChestBlock@@QEBAXAEAVBlockPlayerInteractEvent@BlockEvents@@@Z",
-            "rva": 110918752
-        },
-        {
-            "name": "?useItem@GameMode@@UEAA_NAEAVItemStack@@W4HandSlot@@@Z",
-            "rva": 49179280
+            "rva": 161692592
         },
         {
             "name": "?useItem@Player@@UEAAXAEAVItemStackBase@@W4ItemUseMethod@@_N@Z",
-            "rva": 18112320
+            "rva": 24256208
         },
         {
             "name": "?useItemOn@GameMode@@UEAA?AVInteractionResult@@AEAVItemStack@@AEBVBlockPos@@EAEBVVec3@@W4HandSlot@@PEBVBlock@@_N@Z",
-            "rva": 49172480
+            "rva": 45044448
         },
         {
             "name": "?useOn@ItemStack@@QEAA?AVInteractionResult@@AEAVActor@@AEBVBlockPos@@EW4HandSlot@@AEBVVec3@@UItemUsedOnEventContext@@@Z",
-            "rva": 24827824
+            "rva": 33621808
         },
         {
             "name": "?write@LoginPacket@@UEBAXAEAVBinaryStream@@@Z",
-            "rva": 46880096
+            "rva": 53259632
         },
         {
             "name": "?writetoJSON@FreezeOnHitSubcomponent@@UEBAXAEAVValue@Json@@@Z",
-            "rva": 26413360
+            "rva": 35220256
         },
         {
             "name": "ActorEventCoordinator::sendActorCreated (post-reload actor subscriber)",
-            "rva": 26948240
+            "rva": 35671184
         },
         {
             "name": "ActorGameTypeComponent::getGameType (EntityContext)",
-            "rva": 28072048
+            "rva": 43844896
         },
         {
             "name": "BiomeRegistry::findBiomeById (uint16)",
-            "rva": 61880336
+            "rva": 59063104
         },
         {
             "name": "BlockTypeRegistry::_lookupByNameImpl (Block resolution)",
-            "rva": 24110208
+            "rva": 32389952
         },
         {
             "name": "ChestBlockActor::_pairWith (ChestBlockActor*, BlockSource&, bool)",
-            "rva": 31837040
+            "rva": 57077216
         },
         {
             "name": "CommandOutputSender::formatOutputMessages",
-            "rva": 5220400
+            "rva": 10985856
         },
         {
             "name": "CommandRegistry::parseEnum (32-bit value)",
-            "rva": 1185888
+            "rva": 8869504
         },
         {
             "name": "FireworksMovementSystems::fireworksRocketServerProjectileHit (StrictEntityContext const&, StateVectorComponent const&, ActorOwnerComponent&)",
-            "rva": 144500336
+            "rva": 115275280
         },
         {
             "name": "MobEffect::mMobEffects",
-            "rva": 223574928
+            "rva": 234702472
         },
         {
             "name": "OnFireSystem::_setOnFireImpl (Actor&, int, bool, int)",
-            "rva": 52131376
+            "rva": 116752704
         },
         {
             "name": "ServerCommandOrigin::ServerCommandOrigin (DimensionType)",
-            "rva": 5179168
+            "rva": 25549008
         },
         {
             "name": "ServerInstance::startServerThread::_Invoke",
-            "rva": 9950576
+            "rva": 14008416
         },
         {
             "name": "ServerNetworkHandler::handle(SetLocalPlayerAsInitializedPacket)",
-            "rva": 12064736
+            "rva": 18765248
         },
         {
             "name": "__guard_dispatch_icall_fptr",
-            "rva": 189068512
+            "rva": 200366776
         },
         {
             "name": "main",
-            "rva": 472448
+            "rva": 8069936
         },
         {
             "name": "std::unordered_map<ScoreboardId,T>::find",
-            "rva": 2236544
+            "rva": 38677904
         },
         {
             "name": "type_id<VanillaBiomeTypeAttributes>::id",
-            "rva": 223469892
+            "rva": 234560656
         },
         {
             "name": "type_id<VanillaBiomeTypeAttributes>::id guard",
-            "rva": 223469896
+            "rva": 234560660
         },
         {
-            "name": "vsnprintf",
-            "rva": 176308288
+            "name": "?onFallOn@Block@@QEBAXAEAVBlockSource@@AEBVBlockPos@@AEAVActor@@M@Z",
+            "rva": 52799776
+        },
+        {
+            "name": "GameMode::useItem (GameMode*, result*, ItemStack&, HandSlot)",
+            "rva": 45050480
+        },
+        {
+            "name": "HealthAttributeDelegate::change (HealthAttributeDelegate*, std::optional<float>*, float, float, AttributeBuff const&, arg6*)",
+            "rva": 44701776
+        },
+        {
+            "name": "NetherNetServerLocator::announceServer",
+            "rva": 19635792
+        },
+        {
+            "name": "Objective::modifyPlayerScore (Objective*, int&, ScoreboardId const&, int, PlayerScoreSetFunction)",
+            "rva": 38688304
+        },
+        {
+            "name": "std::unordered_map<ScoreboardId,int>::erase",
+            "rva": 38757440
         }
     ]
 }

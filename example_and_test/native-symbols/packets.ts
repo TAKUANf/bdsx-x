@@ -184,7 +184,7 @@ function roundTrip<T extends Packet>(PacketType: PacketConstructor<T>, setup: (p
     }
 }
 
-section("packet factory sweep (all 238 active + 11 removed)", () => {
+section("packet factory sweep (all 243 active + 13 removed)", () => {
     ok("??_7BinaryStream@@6B@" in proc, "missing ??_7BinaryStream@@6B@");
 
     const removedIds: Record<number, boolean> = {};
@@ -197,6 +197,8 @@ section("packet factory sweep (all 238 active + 11 removed)", () => {
     removedIds[MinecraftPacketIds.ItemFrameDropItem] = true;
     removedIds[MinecraftPacketIds.LevelSoundEventV2] = true;
     removedIds[MinecraftPacketIds.FilterText] = true;
+    removedIds[MinecraftPacketIds.AddVolumeEntity] = true;
+    removedIds[MinecraftPacketIds.RemoveVolumeEntity] = true;
     removedIds[MinecraftPacketIds.CompressedBiomeDefinitionList] = true;
     removedIds[MinecraftPacketIds.PlayerVideoCapture] = true;
 
@@ -227,8 +229,8 @@ section("packet factory sweep (all 238 active + 11 removed)", () => {
         }
     }
 
-    strictEqual(activeCount, 238, "expected 238 active packets in 1.26.66.1");
-    strictEqual(removedCount, 11, "expected 11 removed packets in PacketIdToType");
+    strictEqual(activeCount, 243, "expected 243 active packets in 1.26.70.3");
+    strictEqual(removedCount, 13, "expected 13 removed packets in PacketIdToType");
 
     // Every numeric entry in MinecraftPacketIds must be mapped in PacketIdToType.
     const enumKeys = Object.keys(MinecraftPacketIds);
@@ -1717,7 +1719,7 @@ section("packet struct smoke checks (non-round-trip)", () => {
         }
     }
 
-    // AddPlayerPacket: verify populated 1.26.66.1 fields.
+    // AddPlayerPacket: verify the populated fields.
     {
         const p = AddPlayerPacket.allocate();
         try {
@@ -1830,7 +1832,7 @@ section("packet struct smoke checks (non-round-trip)", () => {
         try {
             strictEqual(isr.getId(), MinecraftPacketIds.ItemStackRequest);
             strictEqual(isr.getName(), "ItemStackRequestPacket");
-            // In 1.26.66.1, +0x30 is std::vector<ItemStackRequestDataPayload> by value (empty => _Myfirst/_Mylast == 0).
+            // Since 1.26.66.1, +0x30 is std::vector<ItemStackRequestDataPayload> by value (empty => _Myfirst/_Mylast == 0).
             strictEqual(rawPtr(isr).getUint64AsFloat(0x30), 0);
             strictEqual(rawPtr(isr).getUint64AsFloat(0x38), 0);
         } finally {

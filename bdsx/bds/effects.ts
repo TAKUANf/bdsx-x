@@ -60,21 +60,21 @@ export class MobEffect extends NativeClass {
     harmful: bool_t;
     // @nativeField(mce.Color, 0x10)
     // color: mce.Color;
-    @nativeField(CxxString, 0x80)
+    @nativeField(CxxString, 0x90)
     descriptionId: CxxString;
-    @nativeField(int32_t, 0xa0)
+    @nativeField(int32_t, 0xb0)
     icon: int32_t;
-    @nativeField(float32_t, 0xa4)
+    @nativeField(float32_t, 0xb4)
     durationModifier: float32_t;
-    @nativeField(bool_t, 0xa8)
+    @nativeField(bool_t, 0xb8)
     disabled: bool_t;
-    @nativeField(CxxString, 0xb0)
+    @nativeField(CxxString, 0xc0)
     resourceName: CxxString;
-    @nativeField(CxxString, 0xd0)
+    @nativeField(CxxString, 0xe0)
     iconName: CxxString;
-    @nativeField(bool_t, 0xf0)
+    @nativeField(bool_t, 0x100)
     showParticles: bool_t;
-    @nativeField(HashedString, 0x100)
+    @nativeField(HashedString, 0x110)
     readonly componentName: HashedString;
     // @nativeField(VoidPointer, 0xF8) // std::vector<std::pair<Attribute const*,std::shared_ptr<AttributeModifier>>>
     // attributeModifiers: CxxVector<CxxPair<Attribute.ref(), CxxSharedPtr<AttributeModifier>>;

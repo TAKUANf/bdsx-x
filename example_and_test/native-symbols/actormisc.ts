@@ -51,6 +51,9 @@ function near(a: number, b: number, tolerance = 1e-3): boolean {
 async function withPlatform(test: (region: BlockSource) => Promise<void>): Promise<void> {
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxactormisc${areaCount++}`;
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
     ok(run(`tickingarea add circle ${CX} ${PY} ${CZ} 1 ${area}`), "ticking area was not created");
     try {
         let placed = false;

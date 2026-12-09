@@ -9,7 +9,7 @@ remembers logins, joins and leaves; the gameplay listeners are installed by the 
 
 ## How to run it
 
-1. Start the server (`bdsx.bat`) and join it with Minecraft 1.26.66.
+1. Start the server (`bdsx.bat`) and join it with Minecraft 1.26.70.
 2. In the server console, run `clienttest start`. It picks the first real player that is online.
    In the game an operator can run `/clienttest start` instead (`op <name>` in the console first).
 3. Do what the chat tells you: say something, jump, sneak, mine and place a block, throw a snowball and so on.
@@ -64,7 +64,7 @@ Delete this folder, remove the `@bdsx/clienttest` line from `dependencies` in th
 実際のクライアントが接続しないと確認できない BDSX の機能（ログインパケット、接続中のパケットフック、プレイヤーイベント、
 フォーム、画面表示、切断）を順番に確認するためのプラグインです。
 
-1. サーバーを起動し（`bdsx.bat`）、Minecraft 1.26.66 で参加します。
+1. サーバーを起動し（`bdsx.bat`）、Minecraft 1.26.70 で参加します。
 2. サーバーのコンソールで `clienttest start` を実行します（ゲーム内ならオペレーター権限で `/clienttest start`）。
 3. チャットに出る指示どおりに操作します（発言・ジャンプ・スニーク・ブロックの破壊と設置・雪玉を投げる など）。
    必要なアイテムは自動で配られ、合格した項目はチャットとコンソールに表示されます。

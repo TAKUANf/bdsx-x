@@ -22,7 +22,7 @@ async function testServerLifecycle(): Promise<void> {
     strictEqual(gameVersion.fullVersionString, version);
     strictEqual(gameVersion.validVersion, true);
     strictEqual(gameVersion.anyVersion, false);
-    strictEqual(bedrockServer.serverInstance.getNetworkProtocolVersion(), 2225);
+    strictEqual(bedrockServer.serverInstance.getNetworkProtocolVersion(), 2259);
     console.log("BDSX lifecycle opened");
 
     let timeout: NodeJS.Timeout | undefined;

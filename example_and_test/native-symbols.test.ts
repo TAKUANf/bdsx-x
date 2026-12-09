@@ -42,6 +42,13 @@ function run(command: string): boolean {
 }
 
 async function loadSharedAreas(): Promise<void> {
+    // A run that crashed leaves its areas in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    let removed = false;
+    SHARED_AREAS.forEach((_area, index) => {
+        if (run(`tickingarea remove bdsxshared${index}`)) removed = true;
+    });
+    if (removed) await waitTicks(2);
     SHARED_AREAS.forEach(([x1, z1, x2, z2], index) => {
         if (!run(`tickingarea add ${x1} 0 ${z1} ${x2} 0 ${z2} bdsxshared${index}`)) throw Error(`shared test area ${index} was not created`);
     });

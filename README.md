@@ -1,8 +1,8 @@
 # BDSX : BDS + node.js
 
-> **bdsx-x is an unofficial port of [BDSX](https://github.com/bdsx/bdsx) to Bedrock Dedicated Server 1.26.66.1 (Windows x64), on a new core that runs node.js 22 (V8) in place of ChakraCore.**
+> **bdsx-x is an unofficial port of [BDSX](https://github.com/bdsx/bdsx) to Bedrock Dedicated Server 1.26.70.3 (Windows x64), on a new core that runs node.js 22 (V8) in place of ChakraCore.**
 > It is not part of the BDSX project. Please report problems with this port [here](https://github.com/TAKUANf/bdsx-x/issues), not to the BDSX project.
-> What works and what is still unverified is listed under [Port status](#port-status-bds-126661).
+> What works and what is still unverified is listed under [Port status](#port-status-bds-126703).
 
 ![logo](bdsx/images/icon.png)\
 BDSX is a modification of Minecraft Bedrock Dedicated Server, supporting [node.js](https://nodejs.org/). Because it is based on the offical BDS software, it includes all the features of vanilla Minecraft, but includes other features as well, such as hooking functions and packets to change behavior.
@@ -57,7 +57,7 @@ Then run `bdsx.bat` in the project. The first start installs everything.
 `npm i` (`bdsx.bat` and `installer.bat` run it) puts these into the project:
 
 -   the npm packages,
--   Bedrock Dedicated Server 1.26.66.1 from minecraft.net into `bedrock_server`, after you agreed to the Minecraft EULA,
+-   Bedrock Dedicated Server 1.26.70.3 from minecraft.net into `bedrock_server`, after you agreed to the Minecraft EULA,
 -   the BDSX core ([The core](#the-core)) from the releases of [bdsx-x-core](https://github.com/TAKUANf/bdsx-x-core); the installer checks the SHA-256 of the download before it unpacks anything,
 -   `bedrock_server/pdbcache.bin` with the addresses BDSX needs.
 
@@ -104,21 +104,21 @@ Run `bdsx.bat` to start BDSX
 
 > For examples, see the `example_and_test` folder. There are some plugins available on npm in the @bdsx organization as well.
 
-## Port status (BDS 1.26.66.1)
+## Port status (BDS 1.26.70.3)
 
-Upstream BDSX targets BDS 1.21.3.01 on a core built on ChakraCore. This repository moves it to **BDS 1.26.66.1 for Windows x64** (network protocol 2225) and to a new core, 2.0.1, built on node.js 22 with V8 ([The core](#the-core)).
+Upstream BDSX targets BDS 1.21.3.01 on a core built on ChakraCore. This repository moves it to **BDS 1.26.70.3 for Windows x64** (network protocol 2259) and to a new core, 2.0.1, built on node.js 22 with V8 ([The core](#the-core)).
 
--   **Symbols.** There is no symbol cache for this server build, so the addresses BDSX needs are bundled in [`bdsx/installer/symbols/1.26.66.1-win-x64.json`](bdsx/installer/symbols/1.26.66.1-win-x64.json) (602 names). `npm i` downloads the server and packs the list into `bedrock_server/pdbcache.bin`.
+-   **Symbols.** There is no symbol cache for this server build, so the addresses BDSX needs are bundled in [`bdsx/installer/symbols/1.26.70.3-win-x64.json`](bdsx/installer/symbols/1.26.70.3-win-x64.json) (589 names). `npm i` downloads the server and packs the list into `bedrock_server/pdbcache.bin`.
 -   **Startup.** The stock project (`index.ts` with `example_and_test`) starts without a single `Symbol not found` message; before the port there were about 400.
 -   **Tests without a client.** The bundled suite ends with 36 passed, 0 failed and 5 pending; the pending ones wait for a client to connect. `example_and_test/native-symbols.test.ts` runs 130 further sections against the live server, covering actors, players, simulated players, items, blocks, the level, scoreboards, structures, commands, NBT, packets and the native hooks behind the events.
--   **With a real client.** One Windows client on the default NetherNet transport has gone through the [`clienttest`](plugins/clienttest/README.md) checklist on core 2.0.1: the login identity, packet hooks in both directions, chat, commands, block and item events including `playerAttack` and `playerDropItem`, forms, on-screen text and `disconnectClient` passed (37 of 38 checks). The one left is `playerRespawn`, which was not tried.
--   **Installation.** `installer.bat` was run in an empty folder with and without git, and each installed project started and passed the bundled suite. For that run the archives came from a local test site: the core archive as it is released, and a server archive rebuilt from an installed server.
+-   **With a real client.** One Windows client went through the [`clienttest`](plugins/clienttest/README.md) checklist on BDS 1.26.70.3 with core 2.0.1: the login identity, packet hooks in both directions, chat, commands, block and item events including `playerAttack`, forms, on-screen text and `disconnectClient` passed (36 of 38 checks, none failed). With that client connected, the bundled suite passed all 41 tests. The two checks left, `playerDropItem` and `playerRespawn`, were not tried in that run; `playerDropItem` passed on BDS 1.26.66.1, the version this port supported before.
+-   **Installation.** Not repeated in an empty folder for 1.26.70.3; the tests of the installer pass, including the step that packs the bundled addresses for this server build. On 1.26.66.1, `installer.bat` was run in an empty folder with and without git, and each installed project started and passed the bundled suite. For that run the archives came from a local test site: the core archive as it is released, and a server archive rebuilt from an installed server.
 -   **Linux with Wine** has not been tried with this port.
 
 ### Not verified yet
 
--   Clients other than Windows, and a real client on `transport=raknet`.
--   `playerRespawn` with a real client, and the bundled `packetEvents` and `chat` tests with a client after the last change to them.
+-   `playerDropItem` and `playerRespawn` with a real client on BDS 1.26.70.3. `playerDropItem` was seen on 1.26.66.1; `playerRespawn` has not been tried on either version.
+-   Clients other than Windows.
 -   `F5` in VSCode itself. What the launch configuration relies on was checked on the real server with a debugger client: attaching to the inspector port, stopping at a breakpoint in `index.js`, evaluating in the stopped frame and resuming.
 -   Linux with Wine: the new core has only run on Windows.
 
@@ -126,9 +126,9 @@ The [`clienttest`](plugins/clienttest/README.md) plugin is the checklist for all
 
 ### What is different from upstream
 
--   **Addresses.** The server's default transport is NetherNet (`transport=nethernet` in `server.properties`). Such a connection has no IP address: `NetworkIdentifier.getAddress()` returns `nethernet:<id>`, and `bedrockServer.rakPeer` is not available. Set `transport=raknet` to get `ip|port` addresses as before.
+-   **Addresses.** BDS 1.26.70 removed the RakNet transport; every client connects over NetherNet. Such a connection has no IP address: `NetworkIdentifier.getAddress()` returns `nethernet:<id>`. `bedrockServer.rakPeer` and the functions of `RakNet.RakPeer`, `RakNet.SystemAddress` and `RakNetConnector` throw when they are used.
 -   **Login identity.** Clients no longer send a certificate chain. `ConnectionRequest.getCertificate()` returns the identity that the server took from the validated login token: `getXuid()`, `getId()` and `getIdentity()` work, and `Certificate.json` throws. It is `null` until the server has validated the login, so read it in `packetAfter(Login)` as the example above does, not in `packetBefore`.
--   **`queryRegenerate`** fires on RakNet only; a NetherNet server is not announced that way.
+-   **`queryRegenerate`** fires when the server announces itself through its NetherNet locator, which is the only one left.
 -   Some events are raised from a different place in the server than before, which can change when they fire: `playerJump`, `playerCrit`, `blockDestructionStart`, and `itemUse` (replacing `event.player` has no effect).
 
 ### Known gaps
@@ -136,6 +136,7 @@ The [`clienttest`](plugins/clienttest/README.md) plugin is the checklist for all
 -   `Inventory.dropSlot` and `PlayerInventory.dropAllOnDeath` throw: the server no longer has these functions.
 -   Not implemented on this version: `ItemStack.fromDescriptor`, `InventoryTransaction.addItemToContent`, the request data of an `ItemStackRequestPacket` (`getRequestBatch()`), and `StructureSettings.setIntegrityValue`, `setPaletteName` and `setPivot`.
 -   A few hooks were checked against the server code but not triggered in a test: a falling block landing (`fallOnBlock`), a projectile hitting a lightning rod or coming from a firework, and lightning cleaning copper.
+-   BDS 1.26.70.3 itself reads the projectile that a thrown item has just shot without checking that there is one. Where none can spawn, for example when a simulated player throws a snowball in a place whose chunks are not loaded, that is an access violation inside the server; `simulateUseItem` then throws, and the server may not shut down cleanly afterwards. In a loaded area the throw works. 1.26.66.1 ignored that return value.
 
 ### Running the tests
 

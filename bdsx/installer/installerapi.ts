@@ -107,8 +107,9 @@ const pdbcache = new InstallItem({
         try {
             result = await generateCache(bedrockserver, pdbcachebin);
         } catch (err) {
-            if (BDS_VERSION !== "1.26.66.1") throw new InstallItem.Report(`Failed to generate pdbcache: ${err.message}`);
-            const bundled = path.join(__dirname, "symbols", "1.26.66.1-win-x64.json");
+            // BDS ships no PDB: the symbols of the supported version come from the manifest of this repository.
+            const bundled = path.join(__dirname, "symbols", `${BDS_VERSION}-win-x64.json`);
+            if (!fs.existsSync(bundled)) throw new InstallItem.Report(`Failed to generate pdbcache: ${err.message}`);
             try {
                 const count = await packSymbols(bundled, bedrockserver, pdbcachebin);
                 console.log(`Installed bundled partial pdbcache (${count} names) for BDS ${BDS_VERSION}`);

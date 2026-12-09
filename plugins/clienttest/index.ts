@@ -619,7 +619,9 @@ async function selfTest(): Promise<void> {
     try {
         await wait(500);
         start(player);
-        bedrockServer.executeCommand(`give ${name} snowball 1`);
+        // Not a snowball: nothing is loaded around this player, and BDS 1.26.70 reads the projectile it has just shot
+        // without checking that there is one, which is an access violation where none can spawn.
+        bedrockServer.executeCommand(`give ${name} stick 1`);
         await wait(250);
         player.simulateUseItemInSlot(0);
         await wait(250);

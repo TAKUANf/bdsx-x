@@ -15,12 +15,12 @@ function run(command: string): boolean {
     return bedrockServer.executeCommand(command, CommandResultType.Data).isSuccess();
 }
 
-// SimulatedPlayer fields in BDS 1.26.66.1, as the simulate* functions read and write them.
-const MOVEMENT_INDEX = 0xf60; // variant index of mSimulatedMovement
-const LOOK_AT_INDEX = 0xf90; // variant index of mLookAtIntent
-const DESTROYING_POS = 0xf98; // optional<BlockPos> mDestroyingBlockPos, engaged flag at +0xc
-const DESTROYING_FACE = 0xfa8; // optional<uchar> mDestroyingBlockFace, engaged flag at +1
-const COOLDOWN_SET = 0xfd0; // engaged flag of optional<Tick> mInputCooldownTick
+// SimulatedPlayer fields in BDS 1.26.70.3 (0x48 higher than in 1.26.66.1), as the simulate* functions read and write them.
+const MOVEMENT_INDEX = 0xfa8; // variant index of mSimulatedMovement
+const LOOK_AT_INDEX = 0xfd8; // variant index of mLookAtIntent
+const DESTROYING_POS = 0xfe0; // optional<BlockPos> mDestroyingBlockPos, engaged flag at +0xc
+const DESTROYING_FACE = 0xff0; // optional<uchar> mDestroyingBlockFace, engaged flag at +1
+const COOLDOWN_SET = 0x1018; // engaged flag of optional<Tick> mInputCooldownTick
 
 const MOVEMENT_NONE = 0;
 const MOVEMENT_DIRECTION = 1;
@@ -48,6 +48,9 @@ let playerCount = 0;
 async function withPlatform(test: () => Promise<void>): Promise<void> {
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxsimplayer${areaCount++}`;
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
     ok(run(`tickingarea add circle ${CENTER_X} ${FEET_Y} ${CENTER_Z} 1 ${area}`), "ticking area was not created");
     try {
         let placed = false;

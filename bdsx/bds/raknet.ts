@@ -1,9 +1,7 @@
 import { abstract } from "../common";
 import { VoidPointer } from "../core";
-import { makefunc } from "../makefunc";
 import { AbstractClass, nativeClass, NativeClass, nativeField, NativeStruct } from "../nativeclass";
-import { bin64_t, bool_t, int32_t, uint16_t, void_t } from "../nativetype";
-import { procHacker } from "../prochacker";
+import { bin64_t, uint16_t } from "../nativetype";
 
 const portDelineator = "|".charCodeAt(0);
 
@@ -90,26 +88,18 @@ export namespace RakNet {
         }
     }
 
-    SystemAddress.prototype.ToString = procHacker.js(
-        "?ToString@SystemAddress@RakNet@@QEBAX_NPEADD@Z",
-        void_t,
-        { this: RakNet.SystemAddress },
-        bool_t,
-        makefunc.Buffer,
-        int32_t,
-    );
-    RakPeer.prototype.GetGUIDFromIndex = procHacker.jsv(
-        "??_7RakPeer@RakNet@@6BRakPeerInterface@1@@",
-        "?GetGUIDFromIndex@RakPeer@RakNet@@UEAA?AURakNetGUID@2@I@Z",
-        RakNet.RakNetGUID,
-        { this: RakNet.RakPeer, structureReturn: true },
-        int32_t,
-    );
-    RakPeer.prototype.GetSystemAddressFromGuid = procHacker.jsv(
-        "??_7RakPeer@RakNet@@6BRakPeerInterface@1@@",
-        "?GetSystemAddressFromGuid@RakPeer@RakNet@@UEBA?AUSystemAddress@2@URakNetGUID@2@@Z",
-        RakNet.SystemAddress,
-        { this: RakNet.RakPeer, structureReturn: true },
-        RakNet.RakNetGUID,
-    );
+    /**
+     * BDS 1.26.70 removed the RakNet transport: the server has no RakPeer and none of its functions any more.
+     * The classes of this file stay for source compatibility; what needed the server's own code throws.
+     * @internal
+     */
+    export function unavailable(name: string): (...args: any[]) => never {
+        return () => {
+            throw Error(`${name} is unavailable: BDS 1.26.70 removed the RakNet transport`);
+        };
+    }
+
+    SystemAddress.prototype.ToString = unavailable("RakNet.SystemAddress.ToString");
+    RakPeer.prototype.GetGUIDFromIndex = unavailable("RakNet.RakPeer.GetGUIDFromIndex");
+    RakPeer.prototype.GetSystemAddressFromGuid = unavailable("RakNet.RakPeer.GetSystemAddressFromGuid");
 }

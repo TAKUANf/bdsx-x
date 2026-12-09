@@ -214,7 +214,7 @@ import { WeakRefT } from "./weakreft";
 
 // avoiding circular dependency
 
-// 1.26.66.1 EnTT ECS & SynchedActorData universal helpers (binary-verified from Actor::getOrCreateUniqueID 0x379a60 & Actor::getHealth 0x1ac1300)
+// EnTT ECS & SynchedActorData universal helpers (first read from Actor::getOrCreateUniqueID and Actor::getHealth of BDS 1.26.66.1; the same in 1.26.70.3)
 const ENTT_PAGE_SIZE = 0x80; // 128 elements per packed page
 function enttTryGetComponent(enttReg: StaticPointer | null, entityId: number, typeHash: number, elemSize: number): StaticPointer | null {
     if (enttReg === null || entityId === 0xffffffff) return null;
@@ -332,7 +332,7 @@ namespace CommandUtils {
     );
     export function getFeetPos(actor: Actor): Vec3 {
         const pos = actor.getPosition();
-        const aabb = (actor as any as StaticPointer).getNullablePointer(0x248);
+        const aabb = (actor as any as StaticPointer).getNullablePointer(0x250);
         return Vec3.create(pos.x, aabb !== null ? aabb.getFloat32(4) : pos.y, pos.z);
     }
 }
@@ -590,7 +590,7 @@ Level.abstract({
 
 ServerLevel.abstract({});
 
-// LevelData verified 1.26.66.1 offsets (from Level::getDifficulty 0x7c9280 & LevelData.h)
+// LevelData offsets, the same in BDS 1.26.66.1 and 1.26.70.3 (Level::getDifficulty reads the difficulty at +0x3c0)
 LevelData.prototype.getGameDifficulty = function () {
     return (this as any as StaticPointer).getUint32(0x3c0);
 };
@@ -764,7 +764,7 @@ Dimension.prototype.removeActorByID = function (id: ActorUniqueID): void {
 Dimension.prototype.getMinHeight = function (): number {
     return (this as any as StaticPointer).getInt16(0xc8); // Dimension::mHeightRange.mMin
 };
-// The 1.26.66 virtual returns a two-byte biome ID through the caller's output buffer.
+// Since BDS 1.26.66 the virtual returns a two-byte biome ID through the caller's output buffer.
 Dimension.prototype.getDefaultBiome = makefunc.js([26 * 8], uint16_t, { this: Dimension, structureReturn: true });
 const getDimensionBiomeRegistry = makefunc.js([9 * 8], StaticPointer, { this: Dimension });
 const findBiomeById = procHacker.js("BiomeRegistry::findBiomeById (uint16)", Biome, null, StaticPointer, uint16_t);
@@ -900,7 +900,7 @@ Actor.prototype.removeTag = procHacker.js(
     CxxString,
 );
 Actor.prototype.getPosition = function () {
-    const sv = (this as any as StaticPointer).getNullablePointer(0x240) ?? enttActorComponent(this, 0x1b5d5238, 0x24);
+    const sv = (this as any as StaticPointer).getNullablePointer(0x248) ?? enttActorComponent(this, 0x1b5d5238, 0x24);
     return sv!.as(Vec3);
 };
 Actor.prototype.getFeetPos = function (): Vec3 {
@@ -1212,7 +1212,7 @@ Actor.prototype.isInvisible = procHacker.js("?isInvisible@Actor@@UEBA_NXZ", bool
 // The velocity is StateVectorComponent::mPosDelta (Vec3 at +0x18) of the built-in state vector
 // component, whose pointer the actor keeps at +0x240.
 Actor.prototype.setVelocity = function (dest: Vec3): void {
-    const stateVector = (this as any as StaticPointer).getNullablePointer(0x240);
+    const stateVector = (this as any as StaticPointer).getNullablePointer(0x248);
     if (stateVector === null) return;
     stateVector.setFloat32(dest.x, 0x18);
     stateVector.setFloat32(dest.y, 0x1c);
@@ -1290,31 +1290,31 @@ Actor.prototype.distanceTo = function (pos: Vec3): number {
     return this.getPosition().distance(pos);
 };
 Actor.prototype.getLastHurtByMob = function () {
-    const id = (this as any as StaticPointer).getBin64(0x348);
+    const id = (this as any as StaticPointer).getBin64(0x360);
     if (id === ActorUniqueID.INVALID_ID) return null;
     const e = bedrockServer.level.fetchEntity(id, false);
     return e instanceof Mob ? e : null;
 };
 Actor.prototype.getLastHurtCause = function () {
-    return (this as any as StaticPointer).getInt32(0x360);
+    return (this as any as StaticPointer).getInt32(0x378);
 };
 Actor.prototype.getLastHurtDamage = function () {
-    return (this as any as StaticPointer).getFloat32(0x364);
+    return (this as any as StaticPointer).getFloat32(0x37c);
 };
 Actor.prototype.getLastHurtMob = function () {
-    const id = (this as any as StaticPointer).getBin64(0x340);
+    const id = (this as any as StaticPointer).getBin64(0x358);
     if (id === ActorUniqueID.INVALID_ID) return null;
     const e = bedrockServer.level.fetchEntity(id, false);
     return e instanceof Mob ? e : null;
 };
 Actor.prototype.wasLastHitByPlayer = function () {
-    return (this as any as StaticPointer).getBin64(0x350) !== ActorUniqueID.INVALID_ID;
+    return (this as any as StaticPointer).getBin64(0x368) !== ActorUniqueID.INVALID_ID;
 };
 // The distance between StateVectorComponent::mPos (+0) and mPosPrev (+0xc) times 20 ticks per second.
 // ActorUpdatePreviousPositionSystem copies mPos into mPosPrev at the end of every tick, so between
 // ticks this is 0 for an actor that only the tick moved.
 Actor.prototype.getSpeedInMetersPerSecond = function (): number {
-    const stateVector = (this as any as StaticPointer).getNullablePointer(0x240);
+    const stateVector = (this as any as StaticPointer).getNullablePointer(0x248);
     if (stateVector === null) return 0;
     const dx = stateVector.getFloat32(0x0) - stateVector.getFloat32(0xc);
     const dy = stateVector.getFloat32(0x4) - stateVector.getFloat32(0x10);
@@ -1329,7 +1329,7 @@ Actor.prototype.getSpeedInMetersPerSecond = function (): number {
     int32_t,
 );
 const getActorGameType = procHacker.js("ActorGameTypeComponent::getGameType (EntityContext)", int32_t, null, EntityContext);
-const getDefaultGameType = makefunc.js([0x460], int32_t, { this: Level });
+const getDefaultGameType = makefunc.js([0x468], int32_t, { this: Level });
 function actorHasGameType(actor: Actor, type: GameType): boolean {
     const gameType = getActorGameType(actor.ctxbase);
     return gameType === type || (gameType === GameType.Default && getDefaultGameType.call(actor.getLevel()) === type);
@@ -1429,26 +1429,26 @@ Actor.prototype.isInWaterOrRain = function () {
     return this.isInWater() || this.isInRain();
 };
 Actor.prototype.isInLove = function () {
-    return (this as any as StaticPointer).getBin64(0x2b8) !== ActorUniqueID.INVALID_ID;
+    return (this as any as StaticPointer).getBin64(0x2c8) !== ActorUniqueID.INVALID_ID;
 };
 
 Actor.prototype.getLastHurtByPlayer = function () {
-    const id = (this as any as StaticPointer).getBin64(0x350);
+    const id = (this as any as StaticPointer).getBin64(0x368);
     if (id === ActorUniqueID.INVALID_ID) return null;
     const e = bedrockServer.level.fetchEntity(id, false);
     return e instanceof Player ? e : null;
 };
 Actor.prototype.getLastHurtByMobTime = function () {
-    return (this as any as StaticPointer).getInt32(0x36c);
+    return (this as any as StaticPointer).getInt32(0x384);
 };
 Actor.prototype.getLastHurtByMobTimestamp = function () {
-    return (this as any as StaticPointer).getInt32(0x370);
+    return (this as any as StaticPointer).getInt32(0x388);
 };
 Actor.prototype.getLastHurtMobTimestamp = function () {
-    return (this as any as StaticPointer).getInt32(0x368);
+    return (this as any as StaticPointer).getInt32(0x380);
 };
 Actor.prototype.getLastHurtTimestamp = function () {
-    return (this as any as StaticPointer).getUint64AsFloat(0x358);
+    return (this as any as StaticPointer).getUint64AsFloat(0x370);
 };
 
 Actor.prototype.isInLava = function () {
@@ -1492,7 +1492,8 @@ Actor.prototype.playAnimation = function (animation, options = {}) {
     pk.dispose();
 };
 
-// All 12 Actor components via binary-verified 1.26.66.1 EnTT FNV-1a type hashes & element sizes
+// All 12 Actor components via binary-verified EnTT FNV-1a type hashes & element sizes. BDS 1.26.70.3 keeps the
+// hashes of 1.26.66.1; the command block component grew from 0xc8 to 0xf0 bytes and the shooter from 0xe0 to 0xe8.
 (Actor.prototype as any)._tryGetComponent = function (comp: string) {
     let p: StaticPointer | null = null;
     switch (comp) {
@@ -1506,7 +1507,7 @@ Actor.prototype.playAnimation = function (animation, options = {}) {
             p = enttActorComponent(this, 0xaf9a1d7d, 0x28);
             return p !== null ? p.as(DamageSensorComponent) : null;
         case "minecraft:command_block":
-            p = enttActorComponent(this, 0x42d5de32, 0xc8);
+            p = enttActorComponent(this, 0x42d5de32, 0xf0);
             return p !== null ? p.as(CommandBlockComponent) : null;
         case "minecraft:nameable":
             p = enttActorComponent(this, 0x97d981a9, 0x02);
@@ -1527,7 +1528,7 @@ Actor.prototype.playAnimation = function (animation, options = {}) {
             // PushableComponent was split in BDS 1.26
             return null;
         case "minecraft:shooter":
-            p = enttActorComponent(this, 0x1792e3c2, 0xe0);
+            p = enttActorComponent(this, 0x1792e3c2, 0xe8);
             return p !== null ? p.as(ShooterComponent) : null;
         case "minecraft:conditional_bandwidth_optimization":
             p = enttActorComponent(this, 0x62a584c8, 0xd0);
@@ -1566,14 +1567,15 @@ DamageSensorComponent.prototype.isFatal = function (): boolean {
 CommandBlockComponent.prototype.addAdditionalSaveData = function (_tag: CompoundTag): void {
     // non-exported helper in BDS 1.26
 };
+// The tick count is at +0xe8 and the ticking flag at +0xec (0xc0 and 0xc4 before BDS 1.26.70).
 CommandBlockComponent.prototype.getTicking = function (): boolean {
-    return (this as any as StaticPointer).getBoolean(0xc4);
+    return (this as any as StaticPointer).getBoolean(0xec);
 };
 CommandBlockComponent.prototype.setTicking = function (ticking: boolean): void {
-    (this as any as StaticPointer).setBoolean(ticking, 0xc4);
+    (this as any as StaticPointer).setBoolean(ticking, 0xec);
 };
 CommandBlockComponent.prototype.resetCurrentTicking = function (): void {
-    (this as any as StaticPointer).setInt32(0, 0xc0);
+    (this as any as StaticPointer).setInt32(0, 0xe8);
 };
 
 NameableComponent.prototype.nameEntity = function (actor: Actor, name: string): void {
@@ -1615,13 +1617,13 @@ NavigationComponent.prototype.isStuck = function (ticks: number): boolean {
     return p.getInt32(0x00) - p.getInt32(0x08) >= ticks;
 };
 NavigationComponent.prototype.setCanFloat = function (_bool: boolean): void {
-    // Not bound on 1.26.66.1: the call has no effect.
+    // Not bound on BDS 1.26: the call has no effect.
 };
 NavigationComponent.prototype.setAvoidWater = function (_bool: boolean): void {
-    // Not bound on 1.26.66.1: the call has no effect.
+    // Not bound on BDS 1.26: the call has no effect.
 };
 NavigationComponent.prototype.setAvoidSun = function (_bool: boolean): void {
-    // Not bound on 1.26.66.1: the call has no effect.
+    // Not bound on BDS 1.26: the call has no effect.
 };
 NavigationComponent.prototype.setSpeed = function (speed: number): void {
     (this as any as StaticPointer).setFloat32(speed, 0x10);
@@ -1671,7 +1673,7 @@ ContainerComponent.prototype.getSlots = function () {
     return (this as any as StaticPointer).addAs(Container, 0x10).getSlots();
 };
 (PushableComponent.prototype as any)._push = function (_entity: Actor, _entityOrVec: Actor | Vec3, _bool: bool_t) {
-    // Not bound on 1.26.66.1: the call has no effect.
+    // Not bound on BDS 1.26: the call has no effect.
 };
 ShooterComponent.prototype.shootProjectile = procHacker.js(
     "?_shootProjectile@ShooterComponent@@AEAAXAEAVActor@@AEBUActorDefinitionIdentifier@@H@Z",
@@ -1943,7 +1945,7 @@ ActorDamageByChildActorSource.constructWith = function (
 };
 
 ItemActor.abstract({
-    itemStack: [ItemStack, 0x3d0], // verified in ItemActor::isFireImmune (0x2c714e0) & ItemActor.h for BDS 1.26.66.1
+    itemStack: [ItemStack, 0x3e8], // ItemActor::mItem; 0x3d0 before BDS 1.26.70, where the Actor base grew by 0x18
 });
 
 ServerPlayer.prototype.setAttribute = function (id: AttributeId, value: number): AttributeInstance | null {
@@ -1992,12 +1994,12 @@ procHacker.hookingRawWithCallOriginal("??1Actor@@UEAA@XZ", asmcode.actorDestruct
 
 // player.ts
 Player.abstract({
-    enderChestContainer: [EnderChestContainer.ref(), 0x838], // verified 1.26.66.1 Player::mEnderChestInventory
-    playerUIContainer: [PlayerUIContainer, 0x8e0], // verified 1.26.66.1 Player::mPlayerUIContainer
-    deviceId: [CxxString, 0xcb0], // verified 1.26.66.1 Player::mDeviceId
+    enderChestContainer: [EnderChestContainer.ref(), 0x850], // Player::mEnderChestInventory (0x838 before BDS 1.26.70)
+    playerUIContainer: [PlayerUIContainer, 0x8f8], // Player::mPlayerUIContainer (0x8e0 before BDS 1.26.70)
+    deviceId: [CxxString, 0xcc8], // Player::mDeviceId (0xcb0 before BDS 1.26.70)
 });
 (Player.prototype as any)._setName = function (name: string): void {
-    (this as any as StaticPointer).setCxxString(name, 0xbe8); // Player::mName
+    (this as any as StaticPointer).setCxxString(name, 0xc00); // Player::mName
     this.setNameTag(name);
 };
 Player.prototype.setName = function (name: string): void {
@@ -2010,7 +2012,7 @@ Player.prototype.updatePlayerList = function () {
 };
 
 Player.prototype.getGameMode = function () {
-    return (this as any as StaticPointer).getPointerAs(GameMode, 0xac8); // Player::mGameMode
+    return (this as any as StaticPointer).getPointerAs(GameMode, 0xae0); // Player::mGameMode
 };
 Player.prototype.getGameType = function () {
     if (this.isCreative()) return 1;
@@ -2020,7 +2022,7 @@ Player.prototype.getGameType = function () {
     return 0;
 };
 Player.prototype.getInventory = Player.prototype.getSupplies = function () {
-    return (this as any as StaticPointer).getPointerAs(PlayerInventory, 0x5e0); // Player::mInventory (verified in Player::getCarriedItem 0x1157ea0)
+    return (this as any as StaticPointer).getPointerAs(PlayerInventory, 0x5f8); // Player::mInventory (verified in Player::getCarriedItem 0x1157ea0)
 };
 Player.prototype.getCommandPermissionLevel = procHacker.js("?getCommandPermissionLevel@Player@@UEBA?AW4CommandPermissionLevel@@XZ", int32_t, { this: Actor });
 Player.prototype.getPermissionLevel = function () {
@@ -2029,7 +2031,7 @@ Player.prototype.getPermissionLevel = function () {
 Player.prototype.getSkin = function () {
     // Player::mSkin (+0xad8) is a unique_ptr<SerializedSkinRef>, and the ref starts with the shared_ptr to the
     // SerializedSkinImpl (PlayerListEntry::PlayerListEntry(Player const&) copies [[player+0xad8]] and its control block).
-    return (this as any as StaticPointer).getPointer(0xad8).getPointerAs(SerializedSkin, 0);
+    return (this as any as StaticPointer).getPointer(0xaf0).getPointerAs(SerializedSkin, 0);
 };
 Player.prototype.startCooldown = function (_item: Item): void {
     // inlined in BDS 1.26
@@ -2052,15 +2054,15 @@ Player.prototype.syncAbilities = function () {
 
 Player.prototype.clearRespawnPosition = function () {
     const p = this as any as StaticPointer;
-    p.setInt32(0, 0xb08);
-    p.setInt32(-2147483648, 0xb0c);
-    p.setInt32(0, 0xb10);
-    p.setInt32(0, 0xb14);
-    p.setInt32(-2147483648, 0xb18);
-    p.setInt32(0, 0xb1c);
+    p.setInt32(0, 0xb20);
+    p.setInt32(-2147483648, 0xb24);
+    p.setInt32(0, 0xb28);
+    p.setInt32(0, 0xb2c);
+    p.setInt32(-2147483648, 0xb30);
+    p.setInt32(0, 0xb34);
 };
 Player.prototype.hasRespawnPosition = function () {
-    return (this as any as StaticPointer).getInt32(0xb18) !== -2147483648;
+    return (this as any as StaticPointer).getInt32(0xb30) !== -2147483648;
 };
 Player.prototype.setRespawnPosition = procHacker.js(
     "?setRespawnPosition@Player@@QEAAXAEBVBlockPos@@V?$AutomaticID@VDimension@@H@@@Z",
@@ -2073,10 +2075,10 @@ Player.prototype.setBedRespawnPosition = function (pos: BlockPos): void {
     this.setRespawnPosition(pos, DimensionId.Overworld);
 };
 Player.prototype.getSpawnDimension = function () {
-    return (this as any as StaticPointer).getInt32(0xb20); // Player::mPlayerRespawnPoint.mDimension
+    return (this as any as StaticPointer).getInt32(0xb38); // Player::mPlayerRespawnPoint.mDimension
 };
 Player.prototype.getSpawnPosition = function () {
-    return (this as any as StaticPointer).addAs(BlockPos, 0xb14); // Player::mPlayerRespawnPoint.mPlayerPosition
+    return (this as any as StaticPointer).addAs(BlockPos, 0xb2c); // Player::mPlayerRespawnPoint.mPlayerPosition
 };
 Player.prototype.getCarriedItem = procHacker.js("?getCarriedItem@Player@@UEBAAEBVItemStack@@XZ", ItemStack, { this: Player });
 Player.prototype.setOffhandSlot = procHacker.js("?setOffhandSlot@Player@@UEAAXAEBVItemStack@@@Z", void_t, { this: Player }, ItemStack);
@@ -2090,9 +2092,9 @@ Player.prototype.setSpeed = procHacker.js("?setSpeed@Player@@UEAAXM@Z", void_t, 
 class UserEntityIdentifierComponent extends NativeClass {
     @nativeField(NetworkIdentifier, 0x00)
     networkIdentifier: NetworkIdentifier;
-    @nativeField(mce.UUID, 0xb8) // verified 1.26.66.1 UserEntityIdentifierComponent::mClientUUID
+    @nativeField(mce.UUID, 0xb8) // UserEntityIdentifierComponent::mClientUUID
     uuid: mce.UUID;
-    @nativeField(Certificate, 0xd0) // verified 1.26.66.1 PlayerAuthenticationInfo (inline 0x180 bytes at +0xd0)
+    @nativeField(Certificate, 0xd0) // PlayerAuthenticationInfo (inline 0x180 bytes at +0xd0)
     certificate: Certificate;
 }
 
@@ -2150,7 +2152,7 @@ Player.prototype.setPlayerUIItem = function (slot: PlayerUISlot, item: ItemStack
     SimpleContainer$setItem.call(this.playerUIContainer, slot, item);
 };
 Player.prototype.getPlatform = function () {
-    return (this as any as StaticPointer).getInt32(0x4b4); // Player::mBuildPlatform
+    return (this as any as StaticPointer).getInt32(0x4cc); // Player::mBuildPlatform
 };
 Player.prototype.getXuid = procHacker.js("?getXuid@Player@@UEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ", CxxString, {
     this: Player,
@@ -2164,7 +2166,7 @@ Player.prototype.forceAllowEating = function () {
 };
 Player.prototype.getSpeed = procHacker.js("?getSpeed@Player@@UEBAMXZ", float32_t, { this: Player });
 Player.prototype.hasOpenContainer = function () {
-    return (this as any as StaticPointer).getNullablePointer(0x5c8) !== null; // Player::mContainerManager
+    return (this as any as StaticPointer).getNullablePointer(0x5e0) !== null; // Player::mContainerManager
 };
 Player.prototype.isHungry = function () {
     const inst = this.getAttributes().getMutableInstance(AttributeId.PlayerHunger);
@@ -2175,7 +2177,7 @@ Player.prototype.isHurt = function () {
     return hp > 0 && hp < this.getMaxHealth();
 };
 Player.prototype.isSpawned = function () {
-    return (this as any as StaticPointer).getBoolean(0x731); // Player::mIsInitialSpawnDone
+    return (this as any as StaticPointer).getBoolean(0x749); // Player::mIsInitialSpawnDone
 };
 Player.prototype.isLoading = procHacker.jsv("??_7ServerPlayer@@6B@", "?isLoading@ServerPlayer@@UEBA_NXZ", bool_t, { this: Player });
 Player.prototype.isPlayerInitialized = procHacker.jsv("??_7ServerPlayer@@6B@", "?isPlayerInitialized@ServerPlayer@@UEBA_NXZ", bool_t, { this: Player });
@@ -2185,10 +2187,10 @@ Player.prototype.respawn = procHacker.js("?respawn@Player@@UEAAXXZ", void_t, {
 });
 Player.prototype.setRespawnReady = function (pos: Vec3): void {
     const p = this as any as StaticPointer;
-    p.setFloat32(pos.x, 0x6f8);
-    p.setFloat32(pos.y, 0x6fc);
-    p.setFloat32(pos.z, 0x700);
-    p.setBoolean(true, 0x728);
+    p.setFloat32(pos.x, 0x710);
+    p.setFloat32(pos.y, 0x714);
+    p.setFloat32(pos.z, 0x718);
+    p.setBoolean(true, 0x740);
 };
 Player.prototype.setSpawnBlockRespawnPosition = function (pos: BlockPos, dim: DimensionId): void {
     this.setRespawnPosition(pos, dim);
@@ -2207,14 +2209,14 @@ Player.prototype.isInRaid = function (): boolean {
     return false;
 };
 Player.prototype.isUsingItem = function (): boolean {
-    return !(this as any as StaticPointer).addAs(ItemStack, 0x750).isNull();
+    return !(this as any as StaticPointer).addAs(ItemStack, 0x768).isNull();
 };
 Player.prototype.getAbilities = procHacker.js("?getAbilities@Player@@QEAAAEAVLayeredAbilities@@XZ", LayeredAbilities, { this: Player });
 Player.prototype.getSelectedItem = function () {
     return this.getSupplies().getSelectedItem();
 };
 Player.prototype.getName = function () {
-    return (this as any as StaticPointer).getCxxString(0xbe8); // Player::mName
+    return (this as any as StaticPointer).getCxxString(0xc00); // Player::mName
 };
 
 const Player$tryGetFromEntity = procHacker.js("?tryGetFromEntity@Player@@SAPEAV1@AEAVEntityContext@@_N@Z", Player, null, EntityContext, bool_t);
@@ -2224,9 +2226,9 @@ Player.tryGetFromEntity = function (entity: EntityContext, getRemoved = false): 
 
 ServerPlayer.prototype.nextContainerCounter = function () {
     const p = this as any as StaticPointer;
-    let c = p.getUint8(0xdd8);
+    let c = p.getUint8(0xe18);
     c = (c % 100) + 1;
-    p.setUint8(c, 0xdd8);
+    p.setUint8(c, 0xe18);
     return c;
 };
 ServerPlayer.prototype.openInventory = procHacker.js("?openInventory@ServerPlayer@@UEAAXXZ", void_t, { this: ServerPlayer });
@@ -2391,17 +2393,17 @@ SimulatedPlayer.prototype.simulateStopDestroyingBlock = function (): void {
     // (+0xb4a), stops GameMode destruction when mDestroyingBlockPos (+0xf98, engaged at +0xfa4)
     // is set and the player is alive, and resets mDestroyingBlockPos and mDestroyingBlockFace (+0xfa9).
     const self = this as any as StaticPointer;
-    self.setBoolean(false, 0xb4a);
-    if (self.getBoolean(0xfa4)) {
+    self.setBoolean(false, 0xb62);
+    if (self.getBoolean(0xfec)) {
         if (this.isAlive()) {
             const gameMode = this.getGameMode();
             if (gameMode != null) {
-                GameMode$stopDestroyBlock.call(gameMode, self.addAs(BlockPos, 0xf98));
+                GameMode$stopDestroyBlock.call(gameMode, self.addAs(BlockPos, 0xfe0));
             }
         }
-        self.setBoolean(false, 0xfa4);
+        self.setBoolean(false, 0xfec);
     }
-    self.setBoolean(false, 0xfa9);
+    self.setBoolean(false, 0xff1);
 };
 SimulatedPlayer.prototype.simulateLocalMove = procHacker.js(
     "?simulateLocalMove@SimulatedPlayer@@QEAAXAEBVVec3@@M@Z",
@@ -2473,9 +2475,9 @@ NetworkIdentifier.prototype.getAddress = function (): string {
         if (kind === 2) return `nethernet:${bin.hex(ptr.getBin(8, 0))}`;
         return "nethernet:";
     }
-    const idx = this.address.GetSystemIndex();
-    const rakpeer = bedrockServer.rakPeer;
-    return rakpeer.GetSystemAddressFromIndex(idx).toString();
+    // BDS 1.26.70 removed the RakNet transport, so an identifier of any other type has no address. This is what
+    // RakNet printed for an address that is not assigned.
+    return "UNASSIGNED_SYSTEM_ADDRESS";
 };
 const NetworkIdentifier$equalsTypeData = procHacker.js("?equalsTypeData@NetworkIdentifier@@AEBA_NAEBV1@@Z", bool_t, null, NetworkIdentifier, NetworkIdentifier);
 NetworkIdentifier.prototype.equals = function (other): boolean {
@@ -2501,11 +2503,12 @@ Object.defineProperties(NetworkSystem.prototype, {
 });
 
 // NetworkSystem::Connection* NetworkSystem::getConnectionFromId(const NetworkIdentifier& ni)
-// Binary-verified from NetworkSystem::_sendInternal (0xc2645a): mConnections vector at +0xc8
+// NetworkSystem::_sendInternal walks the same vector: mConnections is at +0xc0 (+0xc8 before BDS 1.26.70), and a
+// connection keeps the type of its NetworkIdentifier at +0xa8.
 NetworkSystem.prototype.getConnectionFromId = function (ni: NetworkIdentifier): NetworkConnection | null {
     const p = this as any as StaticPointer;
-    const beg = p.getNullablePointer(0xc8);
-    const end = p.getNullablePointer(0xd0);
+    const beg = p.getNullablePointer(0xc0);
+    const end = p.getNullablePointer(0xc8);
     if (beg === null || end === null) return null;
     const count = end.subptr(beg) >>> 3;
     for (let i = 0; i < count; i++) {
@@ -2538,7 +2541,7 @@ NetworkSystem.prototype.sendInternal = procHacker.js(
 );
 
 NetworkConnection.prototype.disconnect = function () {
-    // verified 1.26.66.1 NetworkConnection::mDisconnected at +0x170
+    // NetworkConnection::mDisconnected at +0x170, unchanged in BDS 1.26.70
     (this as any as StaticPointer).setUint8(1, 0x170);
 };
 
@@ -2565,26 +2568,11 @@ Object.defineProperties(RakNetConnector.prototype, {
         },
     },
 });
-RakNetConnector.prototype.getPort = procHacker.js("?getPort@RakNetConnector@@UEBAGXZ", uint16_t, { this: RakNetConnector });
-
-RakNet.RakPeer.prototype.GetAveragePing = procHacker.js(
-    "?GetAveragePing@RakPeer@RakNet@@UEAAHUAddressOrGUID@2@@Z",
-    int32_t,
-    { this: RakNet.RakPeer },
-    RakNet.AddressOrGUID,
-);
-RakNet.RakPeer.prototype.GetLastPing = procHacker.js(
-    "?GetLastPing@RakPeer@RakNet@@UEBAHUAddressOrGUID@2@@Z",
-    int32_t,
-    { this: RakNet.RakPeer },
-    RakNet.AddressOrGUID,
-);
-RakNet.RakPeer.prototype.GetLowestPing = procHacker.js(
-    "?GetLowestPing@RakPeer@RakNet@@UEBAHUAddressOrGUID@2@@Z",
-    int32_t,
-    { this: RakNet.RakPeer },
-    RakNet.AddressOrGUID,
-);
+// BDS 1.26.70 removed the RakNet transport, and with it everything these functions called.
+RakNetConnector.prototype.getPort = RakNet.unavailable("RakNetConnector.getPort");
+RakNet.RakPeer.prototype.GetAveragePing = RakNet.unavailable("RakNet.RakPeer.GetAveragePing");
+RakNet.RakPeer.prototype.GetLastPing = RakNet.unavailable("RakNet.RakPeer.GetLastPing");
+RakNet.RakPeer.prototype.GetLowestPing = RakNet.unavailable("RakNet.RakPeer.GetLowestPing");
 
 // packet.ts
 Packet.prototype[NativeType.dtor] = vectorDeletingDestructor;
@@ -2613,11 +2601,11 @@ Packet.prototype.read = procHacker.jsv(
 );
 
 ItemStackRequestData.prototype.getStringsToFilter = function () {
-    // verified 1.26.66.1 ItemStackRequestData::mStringsToFilter at +0x10
+    // ItemStackRequestData::mStringsToFilter at +0x10
     return this.addAs(CxxVector$string, 0x10);
 };
 ItemStackRequestData.prototype.getActions = function () {
-    // verified 1.26.66.1 ItemStackRequestData::mActions at +0x30
+    // ItemStackRequestData::mActions at +0x30
     return this.addAs(CxxVector$ItemStackRequestActionRef, 0x30);
 };
 ItemStackRequestData.prototype.tryFindAction = function (actionType: number) {
@@ -2758,7 +2746,7 @@ ConnectionRequest.prototype.getCertificate = function () {
     return loginIdentities.get((this as any as StaticPointer).getCxxString(0x90)) ?? (null as any);
 };
 
-// attribute.ts — verified 1.26.66.1 offsets from Actor::getHealth (0x1ac1400) & AttributeInstance.h
+// attribute.ts — offsets first read from Actor::getHealth of BDS 1.26.66.1; the same in 1.26.70.3
 AttributeInstance.abstract({
     vftable: VoidPointer,
     u1: VoidPointer,
@@ -2790,9 +2778,9 @@ BaseAttributeMap.prototype.getMutableInstance = function (id: AttributeId): Attr
 };
 
 // server.ts
-// VanillaGameModuleServer (built by 0xb6b40) keeps its VanillaServerGameplayEventListener at +0x28.
+// VanillaGameModuleServer keeps its VanillaServerGameplayEventListener at +0x50 (BDS 1.26.70; +0x28 before).
 VanillaGameModuleServer.abstract({
-    listener: [VanillaServerGameplayEventListener.ref(), 0x28],
+    listener: [VanillaServerGameplayEventListener.ref(), 0x50],
 });
 DedicatedServer.abstract({
     vftable: VoidPointer,
@@ -2803,8 +2791,9 @@ DedicatedServer.abstract({
 Minecraft.abstract({
     vftable: VoidPointer,
     vanillaGameModuleServer: [CxxSharedPtr.make(VanillaGameModuleServer), 0x40],
-    // Minecraft keeps the DedicatedServer as its app at +0x148 (and again at +0x1c8), seen on the running server.
-    server: [DedicatedServer.ref(), 0x148],
+    // Minecraft keeps the DedicatedServer as its app at +0x158 (and again at +0x1d8): the fields from +0xb8 on
+    // moved up by 0x10 in BDS 1.26.70, as the constructor (0x9db8f0) shows.
+    server: [DedicatedServer.ref(), 0x158],
 });
 Minecraft.prototype.getLevel = function () {
     return bedrockServer.level;
@@ -2887,16 +2876,17 @@ ServerInstance.prototype.updateCommandList = function (): void {
     }
     pk.dispose();
 };
-// Binary-verified BDS 1.26.66.1 protocol version (0x8b1 = 2225 in ServerNetworkHandler::handle(RequestNetworkSettingsPacket) 0xb95972)
-const networkProtocolVersion = 2225;
+// The protocol version of BDS 1.26.70.3: ServerNetworkHandler::handle(RequestNetworkSettingsPacket) compares the
+// client's version with 0x8d3 (2259) at 0x11f8519, and NetherNetServerLocator::announceServer announces the same number.
+const networkProtocolVersion = 2259;
 ServerInstance.prototype.getNetworkProtocolVersion = function (): number {
     return networkProtocolVersion;
 };
 const currentGameSemVersion = SemVersion.construct();
 currentGameSemVersion.major = 1;
 currentGameSemVersion.minor = 26;
-currentGameSemVersion.patch = 66;
-currentGameSemVersion.fullVersionString = "1.26.66.1";
+currentGameSemVersion.patch = 70;
+currentGameSemVersion.fullVersionString = "1.26.70.3";
 currentGameSemVersion.validVersion = true;
 currentGameSemVersion.anyVersion = false;
 ServerInstance.prototype.getGameVersion = function (): SemVersion {
@@ -2925,7 +2915,7 @@ Item.prototype.isMusicDisk = function () {
 
 // inventory.ts
 Item.prototype.allowOffhand = function () {
-    return ((this as any as StaticPointer).getUint8(0x210) & 3) !== 0; // Item::mAllowOffhand : 2 at +0x210 in 1.26.66.1
+    return ((this as any as StaticPointer).getUint8(0x220) & 3) !== 0; // Item::mAllowOffhand : 2 at +0x220 (0x210 before BDS 1.26.70)
 };
 Item.prototype.isDamageable = procHacker.js("?isDamageable@Item@@UEBA_NXZ", bool_t, { this: Item });
 Item.prototype.isFood = procHacker.js("?isFood@Item@@UEBA_NXZ", bool_t, {
@@ -2933,8 +2923,8 @@ Item.prototype.isFood = procHacker.js("?isFood@Item@@UEBA_NXZ", bool_t, {
 });
 Item.prototype.setAllowOffhand = function (allow: boolean): void {
     const p = this as any as StaticPointer;
-    const cur = p.getUint8(0x210);
-    p.setUint8((cur & ~3) | (allow ? 1 : 0), 0x210);
+    const cur = p.getUint8(0x220);
+    p.setUint8((cur & ~3) | (allow ? 1 : 0), 0x220);
 };
 Item.prototype.getSerializedName = procHacker.js("?getSerializedName@Item@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ", CxxString, {
     this: Item,
@@ -2943,14 +2933,14 @@ Item.prototype.getSerializedName = procHacker.js("?getSerializedName@Item@@QEBA?
 Item.prototype.getCommandNames = function () {
     const vec = CxxVector$CxxStringWith8Bytes.construct();
     const raw = (this as any as StaticPointer).addAs(HashedString, 0xd0).str;
-    const full = (this as any as StaticPointer).addAs(HashedString, 0x120).str;
+    const full = (this as any as StaticPointer).addAs(HashedString, 0x128).str;
     if (full.length > 0) vec.push(full);
     else if (raw.length > 0) vec.push(raw);
     return vec;
 };
 Item.prototype.getCommandNames2 = function () {
     const vec = CxxVector$CommandName.construct();
-    const full = (this as any as StaticPointer).addAs(HashedString, 0x120).str || (this as any as StaticPointer).addAs(HashedString, 0xd0).str;
+    const full = (this as any as StaticPointer).addAs(HashedString, 0x128).str || (this as any as StaticPointer).addAs(HashedString, 0xd0).str;
     if (full.length > 0) {
         const cn = vec.prepare();
         cn.construct();
@@ -2959,25 +2949,25 @@ Item.prototype.getCommandNames2 = function () {
     return vec;
 };
 Item.prototype.getCreativeCategory = function () {
-    return (this as any as StaticPointer).getUint8(0x180); // Item::mCreativeCategory
+    return (this as any as StaticPointer).getUint8(0x190); // Item::mCreativeCategory
 };
 
 ItemStackBase.prototype[NativeType.dtor] = vectorDeletingDestructor;
 
 const Item$isHumanoidArmor = makefunc.js([10 * 8], bool_t, { this: Item });
-const Item$canDestroySpecial = makefunc.js([33 * 8], bool_t, { this: Item }, Block);
-const Item$isStackedByData = makefunc.js([35 * 8], bool_t, { this: Item });
-const Item$getMaxDamage = makefunc.js([36 * 8], int16_t, { this: Item });
-const Item$getAttackDamage = makefunc.js([37 * 8], int32_t, { this: Item });
-const Item$isGlint = makefunc.js([40 * 8], bool_t, { this: Item }, ItemStackBase);
-const Item$isPattern = makefunc.js([41 * 8], bool_t, { this: Item });
-const Item$canDestroyInCreative = makefunc.js([48 * 8], bool_t, { this: Item });
-const Item$isLiquidClipItem = makefunc.js([50 * 8], bool_t, { this: Item });
-const Item$getArmorValue = makefunc.js([58 * 8], int32_t, { this: Item });
-const Item$getToughnessValue = makefunc.js([59 * 8], int32_t, { this: Item });
-const Item$isValidAuxValue = makefunc.js([67 * 8], bool_t, { this: Item }, int32_t);
-// Slot 103 is Item::getCooldownCategory() returning HashedString const& (slot 105 returns the uint8 CooldownType enum).
-const Item$getCooldownType = makefunc.js([103 * 8], HashedString, { this: Item });
+const Item$canDestroySpecial = makefunc.js([32 * 8], bool_t, { this: Item }, Block);
+const Item$isStackedByData = makefunc.js([34 * 8], bool_t, { this: Item });
+const Item$getMaxDamage = makefunc.js([35 * 8], int16_t, { this: Item });
+const Item$getAttackDamage = makefunc.js([36 * 8], int32_t, { this: Item });
+const Item$isGlint = makefunc.js([39 * 8], bool_t, { this: Item }, ItemStackBase);
+const Item$isPattern = makefunc.js([40 * 8], bool_t, { this: Item });
+const Item$canDestroyInCreative = makefunc.js([47 * 8], bool_t, { this: Item });
+const Item$isLiquidClipItem = makefunc.js([49 * 8], bool_t, { this: Item });
+const Item$getArmorValue = makefunc.js([57 * 8], int32_t, { this: Item });
+const Item$getToughnessValue = makefunc.js([58 * 8], int32_t, { this: Item });
+const Item$isValidAuxValue = makefunc.js([66 * 8], bool_t, { this: Item }, int32_t);
+// Slot 102 is Item::getCooldownCategory() returning HashedString const& (slot 104 returns the uint8 CooldownType enum).
+const Item$getCooldownType = makefunc.js([102 * 8], HashedString, { this: Item });
 
 Item.prototype.isArmor = Item$isHumanoidArmor;
 Item.prototype.getArmorValue = Item$getArmorValue;
@@ -3115,7 +3105,7 @@ ItemStackBase.prototype.isFullStack = function (): boolean {
 };
 ItemStackBase.prototype.isFireResistant = function (): boolean {
     const item = this.getItem();
-    return item !== null ? ((item as any as StaticPointer).getUint8(0x152) & 0x20) !== 0 : false;
+    return item !== null ? ((item as any as StaticPointer).getUint8(0x162) & 0x20) !== 0 : false;
 };
 ItemStackBase.prototype.isExplodable = function (): boolean {
     return true;
@@ -3529,13 +3519,13 @@ const BlockTypeRegistry$_lookupByNameImpl = procHacker.js(
 
 BlockLegacy.prototype.getCommandNames = function () {
     const vec = CxxVector$CxxStringWith8Bytes.construct();
-    const full = (this as any as StaticPointer).addAs(HashedString, 0xe0).str;
+    const full = (this as any as StaticPointer).addAs(HashedString, 0xe8).str;
     if (full.length > 0) vec.push(full);
     return vec;
 };
 BlockLegacy.prototype.getCommandNames2 = function () {
     const vec = CxxVector$CommandName.construct();
-    const full = (this as any as StaticPointer).addAs(HashedString, 0xe0).str;
+    const full = (this as any as StaticPointer).addAs(HashedString, 0xe8).str;
     if (full.length > 0) {
         const cn = vec.prepare();
         cn.construct();
@@ -3544,13 +3534,13 @@ BlockLegacy.prototype.getCommandNames2 = function () {
     return vec;
 };
 BlockLegacy.prototype.getCreativeCategory = function () {
-    return (this as any as StaticPointer).getUint8(0x160); // BlockType::mCreativeCategory
+    return (this as any as StaticPointer).getUint8(0x170); // BlockType::mCreativeCategory
 };
 BlockLegacy.prototype.setDestroyTime = function (_time: number): void {
     // moved to BlockDestructibleByMiningComponent in BDS 1.26
 };
 BlockLegacy.prototype.getBlockEntityType = function () {
-    return (this as any as StaticPointer).getUint8(0x161); // BlockType::mBlockEntityType
+    return (this as any as StaticPointer).getUint8(0x171); // BlockType::mBlockEntityType
 };
 BlockLegacy.prototype.getBlockItemId = function () {
     return (this as any as StaticPointer).getInt16(0x17e); // BlockType::mID
@@ -3579,7 +3569,7 @@ const BlockLegacy$getDirectSignal = makefunc.js([43 * 8], int32_t, { this: Block
 const BlockLegacy$getComparatorSignal = makefunc.js([92 * 8], int32_t, { this: BlockLegacy }, BlockSource, BlockPos, uint8_t);
 
 (Block.prototype as any)._getName = function () {
-    return (this.blockLegacy as any as StaticPointer).addAs(HashedString, 0xe0); // BlockType::mNameInfo.mFullName
+    return (this.blockLegacy as any as StaticPointer).addAs(HashedString, 0xe8); // BlockType::mNameInfo.mFullName
 };
 Block.create = function (blockName: string, data: number = 0): Block | null {
     data |= 0;
@@ -3604,7 +3594,7 @@ Block.prototype.getDescriptionId = function (): string {
     return this.blockLegacy.descriptionId;
 };
 Block.prototype.getRuntimeId = function (): number {
-    return (this as any as StaticPointer).getUint32(0x114); // Block::mNetworkId
+    return (this as any as StaticPointer).getUint32(0x11c); // Block::mNetworkId
 };
 Block.prototype.getBlockEntityType = function (): number {
     return this.blockLegacy.getBlockEntityType();
@@ -3626,10 +3616,10 @@ Block.prototype.use = function (player: Player, blockPos: BlockPos, face: number
     return Block$use.call(this, player, blockPos, face, HandSlot.Mainhand, undefined);
 };
 Block.prototype.getVariant = function (): number {
-    return (this as any as StaticPointer).getUint16(0x120); // Block::mData
+    return (this as any as StaticPointer).getUint16(0x128); // Block::mData
 };
 Block.prototype.getSerializationId = function (): CompoundTag {
-    return (this as any as StaticPointer).addAs(CompoundTag, 0xf0); // Block::mSerializationId
+    return (this as any as StaticPointer).addAs(CompoundTag, 0xf8); // Block::mSerializationId
 };
 (Block.prototype as any)._asItemInstance1 = function (_region: BlockSource, _pos: BlockPos): ItemStackBase {
     return this.blockLegacy.asItemInstance(this, null);
@@ -3651,13 +3641,13 @@ Block.prototype.canHurtAndBreakItem = function (): boolean {
     return this.getDestroySpeed() > 0;
 };
 Block.prototype.getThickness = function (): number {
-    return (this.blockLegacy as any as StaticPointer).getFloat32(0x158); // BlockType::mThickness
+    return (this.blockLegacy as any as StaticPointer).getFloat32(0x168); // BlockType::mThickness
 };
 Block.prototype.hasComparatorSignal = function (): boolean {
     return false;
 };
 Block.prototype.getTranslucency = function (): number {
-    return (this.blockLegacy as any as StaticPointer).getFloat32(0x15c); // BlockType::mTranslucency
+    return (this.blockLegacy as any as StaticPointer).getFloat32(0x16c); // BlockType::mTranslucency
 };
 Block.prototype.getExplosionResistance = function (_actor: Actor | null = null): number {
     return 0;
@@ -3822,9 +3812,10 @@ ChestBlockActor.prototype.getPairedChestPosition = function (): BlockPos {
 PistonBlockActor.prototype.getPosition = function (): BlockPos {
     return (this as any as StaticPointer).addAs(BlockPos, 0x08);
 };
-// PistonBlockActor::mAttachedBlocks: std::vector<BlockPos> at 0x110, filled by PistonBlockActor::_attachedBlockWalker.
+// PistonBlockActor::mAttachedBlocks: std::vector<BlockPos> at 0x118 (0x110 before BDS 1.26.70), filled by
+// PistonBlockActor::_attachedBlockWalker.
 PistonBlockActor.prototype.getAttachedBlocks = function (): BlockPos[] {
-    const attached = (this as any as StaticPointer).addAs(CxxVector.make(BlockPos), 0x110);
+    const attached = (this as any as StaticPointer).addAs(CxxVector.make(BlockPos), 0x118);
     return attached.toArray().map(pos => BlockPos.create(pos));
 };
 // Returns a reference into the static facing-direction table.
@@ -3852,11 +3843,11 @@ BlockSource.prototype.checkBlockDestroyPermission = procHacker.js(
 );
 
 BlockUtils.isBeehiveBlock = function (legacy: BlockLegacy): boolean {
-    const n = (legacy as any as StaticPointer).addAs(HashedString, 0xe0).str;
+    const n = (legacy as any as StaticPointer).addAs(HashedString, 0xe8).str;
     return n === "minecraft:beehive" || n === "minecraft:bee_nest";
 };
 BlockUtils.allowsNetherVegetation = function (legacy: BlockLegacy): boolean {
-    const n = (legacy as any as StaticPointer).addAs(HashedString, 0xe0).str;
+    const n = (legacy as any as StaticPointer).addAs(HashedString, 0xe8).str;
     return n === "minecraft:crimson_nylium" || n === "minecraft:warped_nylium" || n === "minecraft:soul_soil";
 };
 BlockUtils.isThinFenceOrWallBlock = function (block: Block): boolean {
@@ -3917,7 +3908,7 @@ LayeredAbilities.prototype["_getFloatWithLayer"] = function (abilityIndex) {
     return result;
 };
 
-// Abilities::ABILITY_NAMES of BDS 1.26.66.1, in AbilitiesIndex order. getAbilityName and
+// Abilities::ABILITY_NAMES of BDS 1.26.66.1 and 1.26.70.3, in AbilitiesIndex order. getAbilityName and
 // nameToAbilityIndex are inlined everywhere in this version and only read that table.
 const Abilities$ABILITY_NAMES: readonly string[] = [
     "build",
@@ -4152,16 +4143,31 @@ Objective.prototype.getPlayerScore = function (id) {
     return info;
 };
 
-// Returns a ScoreboardOperationResult (0 on success) and stores the new score in the first argument.
-(ScoreboardIdentityRef.prototype as any)._modifyScoreInObjective = procHacker.js(
-    "?modifyScoreInObjective@ScoreboardIdentityRef@@QEAA?AW4ScoreboardOperationResult@@AEAHAEAVObjective@@HW4PlayerScoreSetFunction@@@Z",
+// BDS 1.26.70 inlines ScoreboardIdentityRef::modifyScoreInObjective into its callers. They look the id up in
+// Objective::mScores, call this function of the objective, and add a reference to the identity when the call made a
+// new score. It returns a ScoreboardOperationResult (0 on success) and stores the new score in the first argument.
+const Objective$modifyPlayerScore = procHacker.js(
+    "Objective::modifyPlayerScore (Objective*, int&, ScoreboardId const&, int, PlayerScoreSetFunction)",
     uint8_t,
-    { this: ScoreboardIdentityRef },
+    { this: Objective },
     StaticPointer,
-    Objective,
+    ScoreboardId,
     int32_t,
     uint8_t,
 );
+(ScoreboardIdentityRef.prototype as any)._modifyScoreInObjective = function (
+    this: ScoreboardIdentityRef,
+    result: StaticPointer,
+    objective: Objective,
+    score: number,
+    action: number,
+): number {
+    const id = this.scoreboardId;
+    const hadScore = Scoreboard$findNode((objective as any as StaticPointer).add(0x18), id) !== null;
+    const res = Objective$modifyPlayerScore.call(objective, result, id, score, action);
+    if (res === 0 && !hadScore) this.objectiveReferences++;
+    return res;
+};
 
 // effects.ts
 // MobEffect::getById is inlined in 1.26. It indexes MobEffect::mMobEffects, a static array of
@@ -4511,7 +4517,8 @@ HitResult.prototype.getEntity = procHacker.js("?getEntity@HitResult@@QEBAPEAVAct
 // chunk.ts
 LevelChunk.prototype.getBiome = procHacker.js("?getBiome@LevelChunk@@QEBAAEBVBiome@@AEBVChunkBlockPos@@@Z", Biome, { this: LevelChunk }, ChunkBlockPos);
 // The game inlines these LevelChunk accessors; they read mLevel 0x50, mMin 0x60, mMax 0x6c, mPosition 0x78,
-// mLoadState 0xf0, mIsRedstoneLoaded 0x1159, mIsEmptyClientChunk 0x15c6 and mEntities (std::vector<WeakEntityRef>) 0x13f8.
+// mLoadState 0xf0, mIsRedstoneLoaded 0x11e9, mIsEmptyClientChunk 0x164e and mEntities (std::vector<WeakEntityRef>) 0x1488
+// (BDS 1.26.70; the last three were 0x1159, 0x15c6 and 0x13f8 before).
 LevelChunk.prototype.getLevel = function (): Level {
     return (this as any as StaticPointer).getPointerAs(Level, 0x50);
 };
@@ -4527,7 +4534,7 @@ LevelChunk.prototype.getMax = function (): BlockPos {
 // The check BlockSource::areChunksFullyLoaded makes for each chunk; 11 is ChunkState::Loaded.
 LevelChunk.prototype.isFullyLoaded = function (): boolean {
     const p = this as any as StaticPointer;
-    return p.getUint8(0xf0) < 11 || p.getUint8(0x15c6) !== 0 || p.getUint8(0x1159) !== 0;
+    return p.getUint8(0xf0) < 11 || p.getUint8(0x164e) !== 0 || p.getUint8(0x11e9) !== 0;
 };
 LevelChunk.prototype.toWorldPos = function (pos: ChunkBlockPos): BlockPos {
     const min = this.getMin();
@@ -4542,7 +4549,7 @@ LevelChunk.prototype.getEntity = function (actorId: ActorUniqueID): Actor | null
     return null;
 };
 LevelChunk.prototype.getChunkEntities = function (): WeakEntityRef[] {
-    return (this as any as StaticPointer).addAs(CxxVector.make(WeakEntityRef), 0x13f8).toArray();
+    return (this as any as StaticPointer).addAs(CxxVector.make(WeakEntityRef), 0x1488).toArray();
 };
 
 // ChunkSource::mLevel at 0x20 (ChunkSource::getOrLoadChunk calls ILevel::getTearingDown through it).

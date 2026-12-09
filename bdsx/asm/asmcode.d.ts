@@ -4,8 +4,8 @@ export namespace asmcode {
     export const addressof_GetCurrentThreadId:NativePointer;
     export let bedrockLogNp:VoidPointer;
     export const addressof_bedrockLogNp:NativePointer;
-    export let vsnprintf:VoidPointer;
-    export const addressof_vsnprintf:NativePointer;
+    export let stdio_common_vsprintf:VoidPointer;
+    export const addressof_stdio_common_vsprintf:NativePointer;
     export let JsConstructObject:VoidPointer;
     export const addressof_JsConstructObject:NativePointer;
     export let JsGetAndClearException:VoidPointer;

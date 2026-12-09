@@ -219,7 +219,7 @@ export enum ActorInitializationMethod {
     Event = 6,
 }
 
-@nativeClass({ size: 0xb0, structSymbol: true })
+@nativeClass({ size: 0xb8, structSymbol: true })
 export class ActorDefinitionIdentifier extends NativeClass {
     @nativeField(CxxString)
     namespace: CxxString;

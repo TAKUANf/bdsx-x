@@ -266,6 +266,9 @@ function run(command: string): boolean {
 // loaded place for a simulated player.
 const PLATFORM = "77 199 77 83 199 83";
 async function withSimulatedPlayer(name: string, test: (player: SimulatedPlayer) => Promise<void> | void): Promise<void> {
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove bdsxitem`)) await waitTicks(2);
     ok(run("tickingarea add circle 80 200 80 1 bdsxitem"), "ticking area was not created");
     let player: SimulatedPlayer | null = null;
     try {

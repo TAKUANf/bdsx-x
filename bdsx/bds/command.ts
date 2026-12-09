@@ -40,6 +40,7 @@ import { BlockPos, Vec3 } from "./blockpos";
 import { CommandSymbols } from "./cmdsymbolloader";
 import { CommandName } from "./commandname";
 import { CommandOrigin } from "./commandorigin";
+import { CxxOptional } from "./cxxoptional";
 import { JsonValue } from "./connreq";
 import { MobEffect } from "./effects";
 import { HashedString } from "./hashedstring";
@@ -258,7 +259,7 @@ export enum CommandSelectionType {
     Agents,
 }
 
-@nativeClass(0xc8, 8)
+@nativeClass(0xe0, 8) // 0xc8 before BDS 1.26.70, which added one filter vector
 export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractClass {
     @nativeField(uint32_t)
     version: number;
@@ -274,6 +275,12 @@ export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractC
     familyFilters: CxxVector<InvertableFilter<HashedString>>;
     @nativeField(CxxVector.make(CommandName))
     tagFilters: CxxVector<CommandName>;
+    /**
+     * A second std::vector<InvertableFilter<std::string>>, added behind the tag filters in BDS 1.26.70.
+     * name, type, family and tag arguments leave it empty; which selector argument fills it is not known.
+     */
+    @nativeField(CxxVector.make(CommandName))
+    unknownFilters: CxxVector<CommandName>;
     /** std::vector<std::function<bool (const CommandOrigin &,const Actor &)>> */
     /** component size is 0x40 */
     // @nativeField(CxxVector.make(VoidPointer))
@@ -412,7 +419,7 @@ export class CommandSelectorBase<TARGET extends Actor = Actor> extends AbstractC
  */
 function CommandSelectorBaseCtor(self: CommandSelectorBase, forcePlayer: boolean): void {
     const ptr = self as any as StaticPointer;
-    ptr.fill(0, 0xc8);
+    ptr.fill(0, CommandSelectorBase[NativeType.size]);
     self.position.isXRelative = true;
     self.position.isYRelative = true;
     self.position.isZRelative = true;
@@ -800,7 +807,7 @@ enum CommandOutputMessageType {
 
 type CommandOutputParameterType = string | boolean | number | Actor | BlockPos | Vec3 | Actor[];
 
-@nativeClass() // 0x40: calculated in CommandOutput::addMessage
+@nativeClass() // 0x68: calculated in CommandOutput::addMessage
 class CommandOutputMessage extends NativeClass {
     @nativeField(int32_t)
     type: CommandOutputMessageType;
@@ -808,6 +815,9 @@ class CommandOutputMessage extends NativeClass {
     messageId: CxxString;
     @nativeField(CxxVector.make(CxxString))
     params: CxxVector<CxxString>;
+    /** A std::optional<std::string> that BDS 1.26.70 added; what the server keeps in it is not known. */
+    @nativeField(CxxOptional.make(CxxString))
+    optionalText: CxxOptional<CxxString>;
 
     getMessageId(): CxxString {
         return this.messageId;
@@ -1716,14 +1726,10 @@ if ("??1CommandOutput@@QEAA@XZ" in proc) {
 CommandOutputSender.prototype._toJson = function () {
     return JsonValue.constructWith({ error: "REMOVED FUNCTION" });
 };
-CommandOutputSender.prototype.sendToAdmins = procHacker.js(
-    "?sendToAdmins@CommandOutputSender@@QEAAXAEBVCommandOrigin@@AEBVCommandOutput@@W4CommandPermissionLevel@@@Z",
-    void_t,
-    { this: CommandOutputSender },
-    CommandOrigin,
-    CommandOutput,
-    int32_t,
-);
+CommandOutputSender.prototype.sendToAdmins = function () {
+    // BDS 1.26.70 has no such function left: it is inlined in its only caller, MinecraftCommands::handleOutput.
+    throw Error("CommandOutputSender.sendToAdmins is unavailable on BDS 1.26.70; use MinecraftCommands.handleOutput");
+};
 
 MinecraftCommands.prototype.handleOutput = procHacker.js(
     "?handleOutput@MinecraftCommands@@QEBAXAEBVCommandOrigin@@AEBVCommandOutput@@@Z",

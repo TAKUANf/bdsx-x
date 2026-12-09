@@ -479,9 +479,9 @@ export enum PistonAction {
     Retract = 3,
 }
 
-@nativeClass(0x160)
+@nativeClass(0x168) // BDS 1.26.70: the fields behind the BlockActor base moved up by 8
 export class PistonBlockActor extends NativeClass {
-    @nativeField(int8_t, 0x107)
+    @nativeField(int8_t, 0x10f)
     action: PistonAction;
 
     getPosition(): BlockPos {

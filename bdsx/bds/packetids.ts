@@ -202,7 +202,9 @@ export enum MinecraftPacketIds { // int32_t
     FilterText = 0xa3,
     ClientboundDebugRenderer = 0xa4,
     SyncActorProperty = 0xa5,
+    /** @deprecated Removed from the 1.26.70 packet factory. */
     AddVolumeEntity = 0xa6,
+    /** @deprecated Removed from the 1.26.70 packet factory. */
     RemoveVolumeEntity = 0xa7,
     SimulationType = 0xa8,
     NpcDialogue = 0xa9,
@@ -319,7 +321,14 @@ export enum MinecraftPacketIds { // int32_t
     ServerboundCursorItemDrag = 0x166,
     ClientboundPlayAudioContent = 0x167,
     ServerboundRegisterAudioContent = 0x168,
+    Chat = 0x169,
+    ServerboundRequestOnlineMusicPlayback = 0x16a,
+    ClientboundOnlineMusicPlaybackResponse = 0x16b,
+    PlayerToggleArmorVisibilityRequest = 0x16c,
+    ClientboundMusicPlaybackFailure = 0x16d,
+    VirtualContainerOpen = 0x16e,
+    VirtualContainerClose = 0x16f,
 
-    // EndId = 0x169
+    // EndId = 0x170
 }
 (MinecraftPacketIds as any).__proto__ = null;

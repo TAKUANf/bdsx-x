@@ -5,6 +5,7 @@ import { https } from "follow-redirects";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import * as BDS_VERSION from "../version-bds.json";
 import { generateCache } from "./generatecache";
 import { installBDS } from "./installerapi";
 import { BDSInstaller } from "./installercls";
@@ -15,6 +16,8 @@ async function testBundledFallback(dir: string, exe: string, target: string, md5
     const resetVersion = (): void => fs.writeFileSync(info, JSON.stringify({ bdsVersion: "manual", bdsxCoreVersion: "manual", pdbcacheVersion: "old" }));
     fs.copyFileSync(exe, path.join(dir, "bedrock_server.exe"));
     fs.writeFileSync(path.join(dir, "VCRUNTIME140_1.dll"), "");
+    // The installer takes a folder without bdsx_core.dll for one that has no core and would download it.
+    fs.writeFileSync(path.join(dir, "bdsx_core.dll"), "");
     const originalGet = https.get;
     const originalPublish = BDSInstaller.prototype.gitPublish;
     const originalManifest = process.env.BDSX_SYMBOL_MANIFEST;
@@ -41,7 +44,7 @@ async function testBundledFallback(dir: string, exe: string, target: string, md5
         const packed = fs.readFileSync(target);
         assert.ok(packed.includes(Buffer.from("??_7HelpCommand@@6B@\0")));
         assert.strictEqual(downloads, 2);
-        assert.strictEqual(JSON.parse(fs.readFileSync(info, "utf8")).pdbcacheVersion, "1.26.66.1");
+        assert.strictEqual(JSON.parse(fs.readFileSync(info, "utf8")).pdbcacheVersion, BDS_VERSION);
     } finally {
         https.get = originalGet;
         BDSInstaller.prototype.gitPublish = originalPublish;
@@ -101,7 +104,7 @@ async function test(): Promise<void> {
         fs.writeFileSync(input, sentinel);
         await assert.rejects(generateCache(input, input), /must differ/);
         assert.deepStrictEqual(fs.readFileSync(input), sentinel);
-        if (identity.sha256 === require("./symbols/1.26.66.1-win-x64.json").executableSha256) {
+        if (identity.sha256 === require(`./symbols/${BDS_VERSION}-win-x64.json`).executableSha256) {
             await testBundledFallback(dir, exe, target, md5, identity.sizeOfImage);
         }
     } finally {

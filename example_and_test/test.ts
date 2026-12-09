@@ -877,6 +877,8 @@ Tester.concurrency(
                 MinecraftPacketIds.ItemFrameDropItem,
                 MinecraftPacketIds.LevelSoundEventV2,
                 MinecraftPacketIds.FilterText,
+                MinecraftPacketIds.AddVolumeEntity,
+                MinecraftPacketIds.RemoveVolumeEntity,
                 MinecraftPacketIds.CompressedBiomeDefinitionList,
                 MinecraftPacketIds.PlayerVideoCapture,
             ]);

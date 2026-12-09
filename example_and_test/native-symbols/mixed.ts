@@ -53,7 +53,7 @@ let areaCount = 0;
 let playerCount = 0;
 
 section("item component resolver, food canAlwaysEat and network tag", () => {
-    // All active ItemComponent vtables resolved for 1.26.66.1 must be present and distinct.
+    // All active ItemComponent vtables resolved for this server version must be present and distinct.
     const vtableSymbols = [
         "??_7ArmorItemComponent@@6B@",
         "??_7CooldownItemComponent@@6B@",
@@ -121,8 +121,8 @@ section("item component resolver, food canAlwaysEat and network tag", () => {
         ok(fuel.isFuel(), "wooden_spear fuel did not resolve to FuelItemComponent");
         strictEqual(raw(fuel).getFloat32(0x10), 10); // FuelItemComponent::mFuelDuration
 
-        // ComponentItem::mCtx is NotNullNonOwnerPtr<const cereal::ReflectionCtx> at +0x288 (raw ptr at +0x298).
-        const ctx = raw(item).getPointerAs(cereal.ReflectionCtx, 0x298);
+        // ComponentItem::mCtx is NotNullNonOwnerPtr<const cereal::ReflectionCtx> at +0x298 (raw ptr at +0x2a8).
+        const ctx = raw(item).getPointerAs(cereal.ReflectionCtx, 0x2a8);
         throws(() => fuel.buildNetworkTag(null as unknown as cereal.ReflectionCtx), TypeError);
         const tag = fuel.buildNetworkTag(ctx);
         try {
@@ -227,6 +227,9 @@ section("command parser symbols and CommandItem layout", () => {
 section("ticking areas", async () => {
     const areaName = `bdsxmixed_ta_${areaCount++}_${process.pid}`;
     // Chunk (9, 9) spans blocks [144..159, 144..159], away from other test sections.
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${areaName}`)) await waitTicks(2);
     ok(run(`tickingarea add circle 144 290 144 1 ${areaName}`), "ticking area was not created");
     let removed = false;
     try {
@@ -292,6 +295,9 @@ section("simulated player simulateStopDestroyingBlock", async () => {
     const areaName = `bdsxmixed_sim_${areaCount++}_${process.pid}`;
     const playerName = `bdsx_mixed_${playerCount++}_${process.pid}`;
 
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${areaName}`)) await waitTicks(2);
     ok(run(`tickingarea add circle ${CENTER_X} ${FEET_Y} ${CENTER_Z} 1 ${areaName}`), "ticking area was not created");
     let player: SimulatedPlayer | null = null;
     try {
@@ -312,25 +318,25 @@ section("simulated player simulateStopDestroyingBlock", async () => {
         const obsidian = BlockPos.create(CENTER_X + 2, FEET_Y, CENTER_Z);
         ok(run(`setblock ${obsidian.x} ${obsidian.y} ${obsidian.z} obsidian`), "setblock obsidian failed");
         strictEqual(player.simulateDestroyBlock(obsidian, 1), true);
-        strictEqual(state.getUint8(0xfa4), 1); // mDestroyingBlockPos engaged
-        strictEqual(state.getUint8(0xfa9), 1); // mDestroyingBlockFace engaged
+        strictEqual(state.getUint8(0xfec), 1); // mDestroyingBlockPos engaged
+        strictEqual(state.getUint8(0xff1), 1); // mDestroyingBlockFace engaged
         await waitTicks(2);
 
         player.simulateStopDestroyingBlock();
-        strictEqual(state.getUint8(0xb4a), 0); // Player::mDestroyingBlock
-        strictEqual(state.getUint8(0xfa4), 0); // mDestroyingBlockPos reset
-        strictEqual(state.getUint8(0xfa9), 0); // mDestroyingBlockFace reset
+        strictEqual(state.getUint8(0xb62), 0); // Player::mDestroyingBlock
+        strictEqual(state.getUint8(0xfec), 0); // mDestroyingBlockPos reset
+        strictEqual(state.getUint8(0xff1), 0); // mDestroyingBlockFace reset
         ok(run(`testforblock ${obsidian.x} ${obsidian.y} ${obsidian.z} obsidian`), "obsidian should remain intact");
 
         // A slime block breaks within ticks if destruction continues; stopping immediately keeps it intact.
         const slime = BlockPos.create(CENTER_X + 2, FEET_Y, CENTER_Z + 2);
         ok(run(`setblock ${slime.x} ${slime.y} ${slime.z} slime`), "setblock slime failed");
         strictEqual(player.simulateDestroyBlock(slime, 1), true);
-        strictEqual(state.getUint8(0xfa4), 1);
+        strictEqual(state.getUint8(0xfec), 1);
         player.simulateStopDestroyingBlock();
-        strictEqual(state.getUint8(0xb4a), 0);
-        strictEqual(state.getUint8(0xfa4), 0);
-        strictEqual(state.getUint8(0xfa9), 0);
+        strictEqual(state.getUint8(0xb62), 0);
+        strictEqual(state.getUint8(0xfec), 0);
+        strictEqual(state.getUint8(0xff1), 0);
         await waitTicks(20);
         ok(run(`testforblock ${slime.x} ${slime.y} ${slime.z} slime`), "slime block broke after simulateStopDestroyingBlock");
     } finally {

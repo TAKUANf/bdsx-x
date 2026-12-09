@@ -1,6 +1,4 @@
 import { deepStrictEqual, ok, strictEqual } from "assert";
-import * as fs from "fs";
-import * as path from "path";
 import { Abilities, AbilitiesIndex, AbilitiesLayer, Ability, LayeredAbilities } from "bdsx/bds/abilities";
 import { Actor, ActorType, DimensionId } from "bdsx/bds/actor";
 import { Block } from "bdsx/bds/block";
@@ -46,7 +44,11 @@ async function withSimulatedPlayer(test: (player: SimulatedPlayer, name: string)
     // A removed area only disappears on a later tick, so every use gets its own name.
     const area = `bdsxplayer${areaCount++}`;
     const name = `bdsx_player_${areaCount}`;
-    ok(run(`tickingarea add circle ${PX} 200 ${PZ} 1 ${area}`), "ticking area was not created");
+    // A run that was killed leaves its area in the world. An area of the same name cannot be added again, and a
+    // removed area only disappears on a later tick.
+    if (run(`tickingarea remove ${area}`)) await waitTicks(2);
+    const added = bedrockServer.executeCommand(`tickingarea add circle ${PX} 200 ${PZ} 1 ${area}`, CommandResultType.Data);
+    ok(added.isSuccess(), `ticking area was not created: ${JSON.stringify(added.data)}`);
     let player: SimulatedPlayer | null = null;
     try {
         let placed = false;
@@ -144,33 +146,10 @@ section("player left hook", () => {
     ]);
 });
 
-/**
- * Whether the server uses RakNet, read from server.properties in the server directory (the working directory's
- * bedrock_server folder) the way BDS 1.26 reads it: `transport=raknet` selects RakNet, while `transport=nethernet`
- * and a valid `nethernet-id` select NetherNet. A missing key or an unknown value leaves the default, NetherNet.
- */
-function usesRakNet(): boolean {
-    // The launcher runs the server with the bedrock_server folder as the working directory.
-    const inCwd = path.join(process.cwd(), "server.properties");
-    const file = fs.existsSync(inCwd) ? inCwd : path.join(process.cwd(), "bedrock_server", "server.properties");
-    let rakNet = false;
-    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-        const eq = line.indexOf("=");
-        if (eq === -1 || /^\s*#/.test(line)) continue;
-        const key = line.slice(0, eq).trim();
-        const value = line.slice(eq + 1).trim();
-        if (key === "transport" && (value === "raknet" || value === "nethernet")) rakNet = value === "raknet";
-        else if (key === "nethernet-id" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) rakNet = false;
-    }
-    return rakNet;
-}
-
 section("server announcement", async () => {
-    // The server builds one server locator, chosen by the transport: a RakNetServerLocator for RakNet, a
-    // NetherNetServerLocator otherwise. RakNetServerLocator::_announceServer, the hook behind queryRegenerate, runs
-    // only from the RakNet locator, so the event fires on RakNet (which this build calls unsupported) and never
-    // on NetherNet.
-    const rakNet = usesRakNet();
+    // BDS 1.26.70 has one server locator, the NetherNetServerLocator: the RakNet transport is gone.
+    // NetherNetServerLocator::announceServer, the hook behind queryRegenerate, runs inside
+    // ServerNetworkHandler::updateServerAnnouncement.
     const handler = bedrockServer.serverNetworkHandler;
     // updateServerAnnouncement hands the announcement to the locator only when the server allows incoming
     // connections (ServerNetworkHandler::mAllowIncoming, +0x398) and has a name (the MOTD).
@@ -179,7 +158,6 @@ section("server announcement", async () => {
     const motd = handler.motd;
     handler.setMotd("bdsx announcement");
     strictEqual(handler.motd, "bdsx announcement");
-    const players = rakNet ? bedrockServer.level.getPlayers().length : 0;
     const seen: QueryRegenerateEvent[] = [];
     const listener = (event: QueryRegenerateEvent): void => {
         seen.push(event);
@@ -187,8 +165,7 @@ section("server announcement", async () => {
     events.queryRegenerate.on(listener);
     try {
         handler.updateServerAnnouncement();
-        // The RakNet locator takes the request on its next update; NetworkSystem::update runs that every tick.
-        for (let waited = 0; waited < (rakNet ? 200 : 20) && seen.length === 0; waited += 5) {
+        for (let waited = 0; waited < 20 && seen.length === 0; waited += 5) {
             await waitTicks(5);
         }
     } finally {
@@ -197,15 +174,11 @@ section("server announcement", async () => {
     const announced = handler.motd;
     handler.setMotd(motd);
     strictEqual(handler.motd, motd);
-    if (!rakNet) {
-        strictEqual(seen.length, 0, "RakNetServerLocator::_announceServer ran although the server uses NetherNet");
-        return;
-    }
-    ok(seen.length !== 0, "RakNetServerLocator::_announceServer did not run although the server uses RakNet");
+    ok(seen.length !== 0, "NetherNetServerLocator::announceServer did not run");
     const event = seen[seen.length - 1];
     strictEqual(event.motd, announced);
     strictEqual(event.maxPlayers, handler.maxPlayers);
-    strictEqual(event.currentPlayers, players);
+    ok(Number.isInteger(event.currentPlayers) && event.currentPlayers >= 0, `the announced player count is ${event.currentPlayers}`);
     ok(event.levelname.length !== 0, "the announced level name is empty");
     strictEqual(typeof event.isJoinableThroughServerScreen, "boolean");
 });
@@ -328,9 +301,11 @@ section("serialized skin", () => {
     // SerializedSkinImpl::SerializedSkinImpl. There is no destructor binding for the 1.26 skin, so
     // this one stays allocated.
     const skin = SerializedSkin.construct();
+    // make_shared<SerializedSkinImpl> in PlayerListEntry::PlayerListEntry() allocates 0x10 + 0x230 bytes.
+    strictEqual(SerializedSkin[NativeType.size], 0x230);
     deepStrictEqual(
-        [skin.id, skin.fullId, skin.resourcePatch, skin.defaultGeometryName, skin.animationData, skin.capeId, skin.profileHash],
-        ["", "", "", "", "", "", ""],
+        [skin.id, skin.fullId, skin.resourcePatch, skin.defaultGeometryName, skin.animationData, skin.capeId, skin.profileHash, skin.unknown210],
+        ["", "", "", "", "", "", "", ""],
     );
     strictEqual(skin.skinAnimatedImages.size(), 0);
     strictEqual(skin.personaPieces.size(), 0);

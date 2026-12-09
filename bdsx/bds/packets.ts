@@ -413,10 +413,10 @@ export class AddPlayerPacket extends Packet {
     // +0x160: SerializedAbilitiesData (0x28 bytes)
     @nativeField(CxxVector.make(ActorLink), 0x188)
     readonly links: CxxVector<ActorLink>;
-    // +0x1a0: PassengerBlockData (0x28 bytes)
-    @nativeField(CxxString, 0x1c8)
+    // +0x1a0: PassengerBlockData (0x48 bytes since BDS 1.26.70)
+    @nativeField(CxxString, 0x1e8)
     deviceId: CxxString;
-    @nativeField(int32_t, 0x1e8)
+    @nativeField(int32_t, 0x208)
     buildPlatform: BuildPlatform;
 }
 
@@ -697,7 +697,7 @@ export class MobEffectPacket extends Packet {
 @nativeClass(null)
 class AttributeModifier extends AbstractClass {}
 
-@nativeClass(0x60)
+@nativeClass(0x68) // BDS 1.26.70: the HashedString grew to 0x38 bytes
 export class AttributeData extends NativeClass {
     @nativeField(float32_t, 0x00)
     current: number;
@@ -714,11 +714,11 @@ export class AttributeData extends NativeClass {
     @nativeField(HashedString, 0x18)
     readonly name: HashedString;
     // TODO: clarify dummy, it seems CxxVector
-    @nativeField(AttributeModifier.ref(), 0x48)
-    _dummy1: AttributeModifier | null;
     @nativeField(AttributeModifier.ref(), 0x50)
-    _dummy2: AttributeModifier | null;
+    _dummy1: AttributeModifier | null;
     @nativeField(AttributeModifier.ref(), 0x58)
+    _dummy2: AttributeModifier | null;
+    @nativeField(AttributeModifier.ref(), 0x60)
     _dummy3: AttributeModifier | null;
 
     [NativeType.ctor](): void {
@@ -2583,17 +2583,17 @@ export class CorrectPlayerMovePredictionPacket extends Packet {
     // unknown
 }
 
-@nativeClass(0x50)
+@nativeClass(0x58) // BDS 1.26.70: the HashedString grew to 0x38 bytes
 export class ItemRegistryItemData extends AbstractClass {
     @nativeField(HashedString, 0x00)
     readonly name: HashedString;
-    @nativeField(int16_t, 0x30)
+    @nativeField(int16_t, 0x38)
     id: int16_t;
-    @nativeField(bool_t, 0x32)
+    @nativeField(bool_t, 0x3a)
     isComponentBased: bool_t;
-    @nativeField(int32_t, 0x34)
+    @nativeField(int32_t, 0x3c)
     itemVersion: int32_t;
-    @nativeField(CompoundTag, 0x38)
+    @nativeField(CompoundTag, 0x40)
     readonly componentData: CompoundTag;
 }
 
@@ -2602,7 +2602,7 @@ export class ItemComponentPacket extends Packet {
     @nativeField(CxxVector.make(ItemRegistryItemData), 0x30)
     readonly items: CxxVector<ItemRegistryItemData>;
     /**
-     * @deprecated In BDS 1.26, +0x30 is `std::vector<ItemData>` (stride 0x50), not
+     * @deprecated In BDS 1.26, +0x30 is `std::vector<ItemData>` (stride 0x58), not
      * `std::vector<std::pair<std::string, CompoundTag>>` (stride 0x38). Use `items` instead.
      */
     @nativeField(CxxVector.make(CxxPair.make(CxxString, CompoundTag)), { offset: 0x30, ghost: true })
@@ -2626,11 +2626,13 @@ export class SyncActorPropertyPacket extends Packet {
     // unknown
 }
 
+/** @deprecated Removed from the 1.26.70 packet factory. */
 @nativeClass(null)
 export class AddVolumeEntityPacket extends Packet {
     // unknown
 }
 
+/** @deprecated Removed from the 1.26.70 packet factory. */
 @nativeClass(null)
 export class RemoveVolumeEntityPacket extends Packet {
     // unknown
@@ -3160,6 +3162,41 @@ export class ServerboundRegisterAudioContentPacket extends Packet {
     // unknown
 }
 
+@nativeClass(null)
+export class ChatPacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class ServerboundRequestOnlineMusicPlaybackPacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class ClientboundOnlineMusicPlaybackResponsePacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class PlayerToggleArmorVisibilityRequestPacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class ClientboundMusicPlaybackFailurePacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class VirtualContainerOpenPacket extends Packet {
+    // unknown
+}
+
+@nativeClass(null)
+export class VirtualContainerClosePacket extends Packet {
+    // unknown
+}
+
 export const ItemRegistryPacket = ItemComponentPacket;
 export type ItemRegistryPacket = ItemComponentPacket;
 
@@ -3420,6 +3457,13 @@ export const PacketIdToType = {
     0x166: ServerboundCursorItemDragPacket,
     0x167: ClientboundPlayAudioContentPacket,
     0x168: ServerboundRegisterAudioContentPacket,
+    0x169: ChatPacket,
+    0x16a: ServerboundRequestOnlineMusicPlaybackPacket,
+    0x16b: ClientboundOnlineMusicPlaybackResponsePacket,
+    0x16c: PlayerToggleArmorVisibilityRequestPacket,
+    0x16d: ClientboundMusicPlaybackFailurePacket,
+    0x16e: VirtualContainerOpenPacket,
+    0x16f: VirtualContainerClosePacket,
 };
 export type PacketIdToType = {
     [key in keyof typeof PacketIdToType]: InstanceType<(typeof PacketIdToType)[key]>;

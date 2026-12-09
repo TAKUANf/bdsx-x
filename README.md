@@ -37,7 +37,7 @@ events.packetAfter(MinecraftPacketIds.Login).on((ptr, networkIdentifier, packetI
     -   Windows 10 or newer (x64)
     -   [node.js](https://nodejs.org/), tested with version 22. It builds the TypeScript and runs the installer; the server itself runs on the node.js 22 that comes with the core.
 -   Recommended
-    -   [GIT](https://git-scm.com/download), to update the project with `git pull`
+    -   [GIT](https://git-scm.com/download), so that `update.bat` can bring the project up to date
     -   [VSCode](https://code.visualstudio.com/)
 
 ### Install with one file
@@ -61,7 +61,13 @@ Then run `bdsx.bat` in the project. The first start installs everything.
 -   the BDSX core ([The core](#the-core)) from the releases of [bdsx-x-core](https://github.com/TAKUANf/bdsx-x-core); the installer checks the SHA-256 of the download before it unpacks anything,
 -   `bedrock_server/pdbcache.bin` with the addresses BDSX needs.
 
-To update, run `git pull` and then `update.bat` (it runs `npm i`). The same step moves a folder that had the ChakraCore core to the new core.
+### Update
+
+Stop the server and run `update.bat` (`./update.sh` on Linux). It takes the newest version of the project with `git pull`, runs `npm i`, which installs the server version and the core that the project then asks for, and lists what changed. Worlds, `server.properties`, the allow list and `permissions.json` are kept. `update.bat --no-pull` leaves the `git pull` out; `bdsx.bat` calls it that way, so starting the server never changes the version.
+
+-   A folder from before this `update.bat` has one that only runs `npm i`: run `git pull` there once by hand, then `update.bat`.
+-   A folder that was installed as a zip has no git history. `update.bat` says so and updates only what `npm i` installs.
+-   The same step moves a folder that had the ChakraCore core to the new core.
 
 ### Debug & Launch with VSCode
 
@@ -112,7 +118,8 @@ Upstream BDSX targets BDS 1.21.3.01 on a core built on ChakraCore. This reposito
 -   **Startup.** The stock project (`index.ts` with `example_and_test`) starts without a single `Symbol not found` message; before the port there were about 400.
 -   **Tests without a client.** The bundled suite ends with 36 passed, 0 failed and 5 pending; the pending ones wait for a client to connect. `example_and_test/native-symbols.test.ts` runs 130 further sections against the live server, covering actors, players, simulated players, items, blocks, the level, scoreboards, structures, commands, NBT, packets and the native hooks behind the events.
 -   **With a real client.** One Windows client went through the [`clienttest`](plugins/clienttest/README.md) checklist on BDS 1.26.70.3 with core 2.0.1: the login identity, packet hooks in both directions, chat, commands, block and item events including `playerAttack`, forms, on-screen text and `disconnectClient` passed (36 of 38 checks, none failed). With that client connected, the bundled suite passed all 41 tests. The two checks left, `playerDropItem` and `playerRespawn`, were not tried in that run; `playerDropItem` passed on BDS 1.26.66.1, the version this port supported before.
--   **Installation.** Not repeated in an empty folder for 1.26.70.3; the tests of the installer pass, including the step that packs the bundled addresses for this server build. On 1.26.66.1, `installer.bat` was run in an empty folder with and without git, and each installed project started and passed the bundled suite. For that run the archives came from a local test site: the core archive as it is released, and a server archive rebuilt from an installed server.
+-   **Installation.** The `installer.bat` of the 1.26.70.3 release was run in an empty folder with git: it cloned this repository and took the core from its public release, and the installed project started and passed the bundled suite. Only the server archive came from a local copy of Mojang's file. Without git, where the installer takes the project as a zip, it was last run on 1.26.66.1.
+-   **Update.** `update.bat` was run on an installed folder, against a local copy of this repository: it pulled a newer version, replaced the server after the recorded server version had been set back to 1.26.66.1, and kept the world, `server.properties` and the allow list. The server then started and passed the bundled suite. `update.sh` was only run with the shell of Git for Windows.
 -   **Linux with Wine** has not been tried with this port.
 
 ### Not verified yet

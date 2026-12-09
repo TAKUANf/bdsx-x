@@ -119,7 +119,7 @@ export async function gitCheck(): Promise<void> {
         const remote = git.remoteSha1(upstream);
         if (mergeBase !== remote) {
             warn("The project is not up-to-date");
-            warn("Use 'git pull' to update the project");
+            warn(`Run ${process.platform === "win32" ? "update.bat" : "./update.sh"} to update the project`);
         }
     }
 }

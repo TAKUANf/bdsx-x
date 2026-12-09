@@ -6,11 +6,11 @@ pushd "%~dp0" || exit /b 1
 
 rem check modules
 if not exist "node_modules" (
-    call update.bat || goto _failed
+    call update.bat --no-pull || goto _failed
 )
 
 if not exist "bedrock_server\bedrock_server.exe" (
-    call update.bat || goto _failed
+    call update.bat --no-pull || goto _failed
 )
 
 rem remove junk
@@ -25,7 +25,7 @@ set "prepareExit=%errorlevel%"
 if %prepareExit% equ 1 goto _launch
 if %prepareExit% neq 2 goto _end
 rmdir /s /q .\node_modules
-call update.bat
+call update.bat --no-pull
 set "prepareExit=%errorlevel%"
 if %prepareExit% neq 0 goto _end
 goto _loop

@@ -20,9 +20,9 @@ pathext_orig=$( $WINE reg query "$k" /v PATHEXT | tr -d '\r' | awk '/^  /{ print
 echo "$pathext_orig" | grep -qE '(^|;)\.(;|$)' || $WINE reg add "$k" /v PATHEXT /f /d "${pathext_orig};."
 
 # check modules
-if [ ! -d "./node_modules" ]; then ./update.sh || exit $?; fi
+if [ ! -d "./node_modules" ]; then ./update.sh --no-pull || exit $?; fi
 
-if [ ! -f "./bedrock_server/bedrock_server.exe" ]; then ./update.sh || exit $?; fi
+if [ ! -f "./bedrock_server/bedrock_server.exe" ]; then ./update.sh --no-pull || exit $?; fi
 
 # remove junk
 rm ./bedrock_server/bdsx_shell_data.ini >/dev/null 2>/dev/null
@@ -35,7 +35,7 @@ npm run -s shellprepare
 exitcode=$?
 if [ $exitcode -eq 2 ]; then
   rm -rf ./node_modules
-  ./update.sh || exit $?
+  ./update.sh --no-pull || exit $?
   continue
 elif [ $exitcode -ne 1 ]; then
   break

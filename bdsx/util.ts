@@ -279,6 +279,11 @@ export function filterToIdentifierableString(name: string): string {
 }
 
 export function printOnProgress(message: string): void {
+    if (!process.stdout.isTTY) {
+        // written to a file or a pipe: there is no line to write over, and no cursorTo
+        console.log(message);
+        return;
+    }
     process.stdout.cursorTo(0);
     process.stdout.write(message);
     process.stdout.clearLine(1);
